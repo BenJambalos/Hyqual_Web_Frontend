@@ -8,7 +8,7 @@ import {
 
 function getAccountBlockReason(userData = {}) {
   if (userData.archived === true) {
-    return "This account has been archived. Please contact an administrator.";
+    return "This account has been deactivated. Please contact an administrator.";
   }
 
   const status = String(userData.status || "").toLowerCase();

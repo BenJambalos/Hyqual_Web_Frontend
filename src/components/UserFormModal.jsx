@@ -195,7 +195,7 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick })
 
         <div className="uf-footer">
           {mode === "edit" ? (
-            <button className="uf-archive-btn" onClick={onArchiveClick}>Archive</button>
+            <button className="uf-archive-btn" onClick={onArchiveClick}>Deactivate</button>
           ) : <span />}
           <div className="uf-footer-right">
             {error && <p className="login-error" role="alert">{error}</p>}

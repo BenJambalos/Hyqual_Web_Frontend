@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
@@ -11,11 +11,12 @@ const mocks = vi.hoisted(() => ({
   addUser: vi.fn(),
   updateUser: vi.fn(),
   archiveUser: vi.fn(),
+  users: [],
 }));
 
 vi.mock("../../hooks/useUsers", () => ({
   useUsers: () => ({
-    users: [],
+    users: mocks.users,
     addUser: mocks.addUser,
     updateUser: mocks.updateUser,
     archiveUser: mocks.archiveUser,
@@ -29,9 +30,39 @@ vi.mock("../../hooks/useUserPresence", () => ({ useUserPresence: () => ({}) }));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mocks.users = [];
 });
 
 describe("UserManagement BFAR Admin replacement", () => {
+  it("shows row actions in View, Edit, Deactivate order", () => {
+    mocks.users = [{
+      id: "user-1",
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "jane@example.com",
+      role: "Farm Owner",
+      status: "active",
+    }];
+
+    render(
+      <MemoryRouter>
+        <UserManagement />
+      </MemoryRouter>,
+    );
+
+    const row = screen.getByText("Jane Doe").closest(".um-table-row");
+    const actions = within(row.querySelector(".um-row-actions"))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+
+    expect(actions).toEqual([
+      "View profile for Jane Doe",
+      "Edit account for Jane Doe",
+      "Deactivate account for Jane Doe",
+    ]);
+    expect(screen.getByRole("button", { name: "Deactivated" })).toBeInTheDocument();
+  });
+
   it("asks for confirmation before creating a BFAR Admin and submits only after confirmation", async () => {
     const user = userEvent.setup();
     mocks.addUser.mockResolvedValue(undefined);

@@ -33,7 +33,7 @@ function ArchivedAccounts() {
       <main className="dashboard-main">
         <div className="dashboard-header">
           <div>
-            <h1>Archived Accounts</h1>
+            <h1>Deactivated Accounts</h1>
           </div>
           <div className="header-actions">
             <span className="superadmin-badge">SUPERADMIN</span>
@@ -57,12 +57,12 @@ function ArchivedAccounts() {
         <div className="aa-list">
           {error && (
             <p className="aa-empty" role="alert">
-              Unable to load archived accounts. Please refresh and try again.
+              Unable to load deactivated accounts. Please refresh and try again.
             </p>
           )}
-          {loading && <p className="aa-empty">Loading archived accounts...</p>}
+          {loading && <p className="aa-empty">Loading deactivated accounts...</p>}
           {!loading && !error && archivedUsers.length === 0 && (
-            <p className="aa-empty">No archived accounts in this category.</p>
+            <p className="aa-empty">No deactivated accounts in this category.</p>
           )}
 
           {!error && archivedUsers.map((user) => (

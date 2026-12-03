@@ -116,7 +116,7 @@ function UserManagement() {
 
         <div className="um-toolbar">
           <button className="archive-toolbar-btn" onClick={() => navigate("/superadmin/users/archived")}>
-            <Archive size={14} /> Archive
+            <Archive size={14} /> Deactivated
           </button>
 
           <div className="um-filters">
@@ -211,11 +211,21 @@ function UserManagement() {
                 >
                   <Eye size={16} />
                 </button>
-                <button className="row-action-btn row-action-danger" onClick={() => setConfirmArchive(user)}>
-                  <Trash2 size={16} />
-                </button>
-                <button className="row-action-btn" onClick={() => setFormModal({ mode: "edit", user })}>
+                <button
+                  className="row-action-btn"
+                  aria-label={`Edit account for ${user.firstName} ${user.lastName}`}
+                  title="Edit account"
+                  onClick={() => setFormModal({ mode: "edit", user })}
+                >
                   <Pencil size={16} />
+                </button>
+                <button
+                  className="row-action-btn row-action-danger"
+                  aria-label={`Deactivate account for ${user.firstName} ${user.lastName}`}
+                  title="Deactivate account"
+                  onClick={() => setConfirmArchive(user)}
+                >
+                  <Trash2 size={16} />
                 </button>
               </span>
             </div>
@@ -250,9 +260,9 @@ function UserManagement() {
 
       {confirmArchive && (
         <ConfirmModal
-          title="Archive this account?"
-          message={`${confirmArchive.firstName} ${confirmArchive.lastName} will be moved to Archived Accounts. You can restore it anytime.`}
-          confirmLabel="Archive"
+          title="Deactivate this account?"
+          message={`${confirmArchive.firstName} ${confirmArchive.lastName} will be moved to Deactivated Accounts. You can restore it anytime.`}
+          confirmLabel="Deactivate"
           danger
           onClose={() => setConfirmArchive(null)}
           onConfirm={() => archiveUser(confirmArchive.id)}
