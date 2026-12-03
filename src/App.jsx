@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Login from "./pages/Login";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
@@ -18,14 +19,77 @@ import DeviceRegistry from "./pages/superadmin/DeviceRegistry";
 import AuditLogs from "./pages/superadmin/AuditLogs";
 import AccountApproval from "./pages/superadmin/AccountApproval";
 import { useUserPresence } from "./hooks/useUserPresence";
+import { useAlerts } from "./hooks/useAlerts";
+import { useCollection } from "./hooks/useCollection";
+import { ALERTS_SEEN_EVENT, getSeenAlertIds } from "./utils/seenAlerts";
+import {
+  getHyQualDocumentTitle,
+  getPendingApprovalCount,
+  getUnseenAlertCount,
+} from "./utils/notificationCounts";
 
 const ADMIN_ROLES = ["BFAR Admin", "Farm Owner"];
+
+function AdminDocumentTitle() {
+  const { alerts } = useAlerts();
+  const [seenAlertIds, setSeenAlertIds] = useState(() => getSeenAlertIds());
+  const unseenAlertCount = getUnseenAlertCount(alerts, seenAlertIds);
+
+  useEffect(() => {
+    const syncSeenAlerts = () => setSeenAlertIds(getSeenAlertIds());
+    window.addEventListener(ALERTS_SEEN_EVENT, syncSeenAlerts);
+    return () => window.removeEventListener(ALERTS_SEEN_EVENT, syncSeenAlerts);
+  }, []);
+
+  useEffect(() => {
+    document.title = getHyQualDocumentTitle(unseenAlertCount);
+  }, [unseenAlertCount]);
+
+  useEffect(() => () => {
+    document.title = "HyQual";
+  }, []);
+
+  return null;
+}
+
+function SuperadminDocumentTitle() {
+  const { items: approvals } = useCollection("approvals");
+  const pendingApprovalCount = getPendingApprovalCount(approvals);
+
+  useEffect(() => {
+    document.title = getHyQualDocumentTitle(pendingApprovalCount);
+  }, [pendingApprovalCount]);
+
+  useEffect(() => () => {
+    document.title = "HyQual";
+  }, []);
+
+  return null;
+}
+
+function getStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem("hyqual_user") || "null");
+  } catch {
+    return null;
+  }
+}
+
+function AppDocumentTitle() {
+  useLocation();
+  const currentUser = getStoredUser();
+
+  if (currentUser?.role === "Superadmin") return <SuperadminDocumentTitle />;
+  if (ADMIN_ROLES.includes(currentUser?.role)) return <AdminDocumentTitle />;
+  return null;
+}
 
 function App() {
   useUserPresence();
 
   return (
     <BrowserRouter>
+      <AppDocumentTitle />
       <Routes>
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/login" element={<Login />} />

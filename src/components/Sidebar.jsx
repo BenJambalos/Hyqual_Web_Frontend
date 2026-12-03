@@ -8,6 +8,7 @@ import { getFullName, getInitials } from "../utils/userHelpers";
 import { ACTIVE_AUTH_SESSION_KEY } from "../utils/authSession";
 import { useAlerts } from "../hooks/useAlerts";
 import { ALERTS_SEEN_EVENT, getSeenAlertIds, markAlertsSeen } from "../utils/seenAlerts";
+import { getUnseenAlertCount } from "../utils/notificationCounts";
 import "./Sidebar.css";
 
 const navItems = [
@@ -24,12 +25,7 @@ function Sidebar() {
   const [seenAlertIds, setSeenAlertIds] = useState(() => getSeenAlertIds());
   const storedUser = JSON.parse(localStorage.getItem("hyqual_user"));
   const currentUser = storedUser || { role: "Unknown" };
-  const unseenAlertCount = alerts.filter(
-    (alert) => !alert.isResolved
-      && alert.daysAgo != null
-      && alert.daysAgo <= 1
-      && !seenAlertIds.includes(alert.id)
-  ).length;
+  const unseenAlertCount = getUnseenAlertCount(alerts, seenAlertIds);
 
   useEffect(() => {
     const syncSeenAlerts = () => setSeenAlertIds(getSeenAlertIds());
