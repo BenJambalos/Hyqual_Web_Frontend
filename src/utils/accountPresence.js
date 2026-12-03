@@ -15,5 +15,7 @@ export function formatLastSeen(user, presence, now) {
   if (minutesAgo < 60) return `${minutesAgo} min ago`;
   const hoursAgo = Math.floor(minutesAgo / 60);
   if (hoursAgo < 24) return `${hoursAgo} hr ago`;
+  const yearsAgo = Math.floor(minutesAgo / (365 * 24 * 60));
+  if (yearsAgo >= 1) return `${yearsAgo} year${yearsAgo === 1 ? "" : "s"} ago`;
   return lastSeen.toLocaleString();
 }

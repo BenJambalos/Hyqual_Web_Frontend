@@ -23,4 +23,20 @@ describe("formatLastSeen", () => {
   it("shows Never when no last-seen time is available", () => {
     expect(formatLastSeen({ id: "admin-1" }, {}, now)).toBe("Never");
   });
+
+  it("shows singular and plural year-based labels", () => {
+    const year = 365 * 24 * 60 * 60 * 1000;
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - year).toISOString() },
+      {},
+      now,
+    )).toBe("1 year ago");
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - 4 * year).toISOString() },
+      {},
+      now,
+    )).toBe("4 years ago");
+  });
 });
