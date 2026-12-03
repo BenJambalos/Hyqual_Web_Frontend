@@ -39,4 +39,20 @@ describe("formatLastSeen", () => {
       now,
     )).toBe("4 years ago");
   });
+
+  it("shows singular and plural month-based labels", () => {
+    const month = (365 * 24 * 60 * 60 * 1000) / 12;
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - month).toISOString() },
+      {},
+      now,
+    )).toBe("1 month ago");
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - 2 * month).toISOString() },
+      {},
+      now,
+    )).toBe("2 months ago");
+  });
 });
