@@ -17,6 +17,89 @@
   overflow: hidden;
 }
 
+.farm-location-selection-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(17, 24, 39, 0.62);
+}
+
+.farm-location-selection-active .flm-map-card {
+  position: relative;
+  z-index: 1001;
+  box-shadow: 0 0 0 3px rgba(52, 184, 120, 0.75);
+}
+
+.farm-location-selection-active .map-card-title {
+  flex-wrap: wrap;
+}
+
+.location-selection-title-hint {
+  color: #0d5c46;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.location-selection-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.location-save-btn,
+.location-cancel-btn {
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.location-save-btn {
+  border-color: #0d5c46;
+  background: #0d5c46;
+  color: white;
+}
+
+.location-save-btn:disabled,
+.location-cancel-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.location-cancel-btn {
+  background: white;
+  color: #374151;
+}
+
+.location-selection-help {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  max-width: min(360px, calc(100% - 24px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  color: #374151;
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.location-selection-coordinates {
+  margin-top: 4px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.location-save-error {
+  margin-top: 6px;
+  color: #b91c1c;
+}
+
 /* SELECTED FARM POPUP */
 .selected-farm-popup {
   position: absolute;
@@ -53,6 +136,23 @@
 .selected-farm-popup .status-pill {
   display: inline-block;
   margin-bottom: 12px;
+}
+
+.set-location-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 9px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: white;
+  color: #0d5c46;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .view-farm-btn {

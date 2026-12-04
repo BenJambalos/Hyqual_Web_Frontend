@@ -40,8 +40,8 @@ export function useFarms() {
       ownerId,
       owner: getUserName(users, ownerId),
       location: farm.location ?? "Location unavailable",
-      lat: Number(farm.latitude),
-      lng: Number(farm.longitude),
+      lat: farm.latitude == null ? null : Number(farm.latitude),
+      lng: farm.longitude == null ? null : Number(farm.longitude),
       ponds: sourcePonds
         .filter((pond) => String(pond.farmId ?? "").replace(/^farm_/, "") === String(farm.id).replace(/^farm_/, ""))
         .map((pond) => {

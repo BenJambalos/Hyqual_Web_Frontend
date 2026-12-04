@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { GoogleMap, useJsApiLoader, Marker } from "@react-google-maps/api";
 import { MapPin, Layers } from "lucide-react";
 import Sidebar from "../components/Sidebar";
+import { api } from "../api/client";
 import { getFarmMonitoringStatus } from "../utils/monitoringStatus";
 import { useFarms } from "../hooks/useFarms";
 import "./FarmLocationMap.css";
@@ -23,10 +24,21 @@ function FarmLocationMap() {
   const [selectedFarmId, setSelectedFarmId] = useState(null);
   const [showOverlay, setShowOverlay] = useState(true);
   const [statusFilter, setStatusFilter] = useState(null);
+  const [isSettingLocation, setIsSettingLocation] = useState(false);
+  const [pendingLocation, setPendingLocation] = useState(null);
+  const [savedLocations, setSavedLocations] = useState({});
+  const [savingLocation, setSavingLocation] = useState(false);
+  const [locationSaveError, setLocationSaveError] = useState(null);
   const { farms, loading: farmsLoading, error: farmsError } = useFarms();
+  const currentUser = JSON.parse(localStorage.getItem("hyqual_user") || "null");
+  const canSetLocation = currentUser?.role === "BFAR Admin";
 
   const farmsWithStatus = farms.filter((farm) => farm.ponds.length > 0).map((farm) => {
-    return { ...farm, status: getFarmMonitoringStatus(farm.ponds) };
+    return {
+      ...farm,
+      ...(savedLocations[farm.id] || {}),
+      status: getFarmMonitoringStatus(farm.ponds),
+    };
   });
 
   const selectedFarm = farmsWithStatus.find((f) => f.id === selectedFarmId);
@@ -34,6 +46,7 @@ function FarmLocationMap() {
   const visibleFarms = farmsWithStatus.filter((farm) => {
     if (!showOverlay) return false;
     if (statusFilter && farm.status !== statusFilter) return false;
+    if (!Number.isFinite(farm.lat) || !Number.isFinite(farm.lng)) return false;
     return true;
   });
 
@@ -42,10 +55,62 @@ function FarmLocationMap() {
   }, []);
 
   const handleSelectFarm = (farm) => {
+    if (isSettingLocation) return;
     setSelectedFarmId(farm.id);
-    if (mapRef.current) {
+    if (mapRef.current && Number.isFinite(farm.lat) && Number.isFinite(farm.lng)) {
       mapRef.current.panTo({ lat: farm.lat, lng: farm.lng }); // built-in smooth pan
       mapRef.current.setZoom(15);
+    }
+  };
+
+  const handleStartLocationSelection = () => {
+    if (!selectedFarm) return;
+    setPendingLocation(
+      Number.isFinite(selectedFarm.lat) && Number.isFinite(selectedFarm.lng)
+        ? { lat: selectedFarm.lat, lng: selectedFarm.lng }
+        : null,
+    );
+    setLocationSaveError(null);
+    setIsSettingLocation(true);
+  };
+
+  const handleMapClick = (event) => {
+    if (!isSettingLocation || !event.latLng) return;
+    setPendingLocation({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+    setLocationSaveError(null);
+  };
+
+  const handleLocationMarkerDrag = (event) => {
+    if (!event.latLng) return;
+    setPendingLocation({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+    setLocationSaveError(null);
+  };
+
+  const handleCancelLocationSelection = () => {
+    setIsSettingLocation(false);
+    setPendingLocation(null);
+    setLocationSaveError(null);
+  };
+
+  const handleSaveLocation = async () => {
+    if (!selectedFarm || !pendingLocation || savingLocation) return;
+    setSavingLocation(true);
+    setLocationSaveError(null);
+    try {
+      await api.updateRecord("farms", selectedFarm.id, {
+        latitude: pendingLocation.lat,
+        longitude: pendingLocation.lng,
+      });
+      setSavedLocations((previous) => ({
+        ...previous,
+        [selectedFarm.id]: { lat: pendingLocation.lat, lng: pendingLocation.lng },
+      }));
+      setIsSettingLocation(false);
+      setPendingLocation(null);
+    } catch (error) {
+      setLocationSaveError(error.message || "Unable to save this farm's location.");
+    } finally {
+      setSavingLocation(false);
     }
   };
 
@@ -58,7 +123,8 @@ function FarmLocationMap() {
   if (!isLoaded) return <p style={{ padding: 40 }}>Loading map...</p>;
 
   return (
-    <div className="dashboard-layout">
+    <div className={"dashboard-layout" + (isSettingLocation ? " farm-location-selection-active" : "")}>
+      {isSettingLocation && <div className="farm-location-selection-backdrop" aria-hidden="true" />}
       <Sidebar />
 
       <main className="dashboard-main">
@@ -75,14 +141,38 @@ function FarmLocationMap() {
               <div className="map-card-title">
                 <MapPin size={16} />
                 <span>Calapan City overview</span>
+                {isSettingLocation && selectedFarm && (
+                  <span className="location-selection-title-hint">
+                    Click the map to set {selectedFarm.name}&apos;s location
+                  </span>
+                )}
               </div>
-              <button
-                className={"overlay-btn" + (showOverlay ? " overlay-btn-active" : "")}
-                onClick={() => setShowOverlay(!showOverlay)}
-              >
-                <Layers size={14} />
-                Status overlay
-              </button>
+              {isSettingLocation ? (
+                <div className="location-selection-actions">
+                  <button
+                    className="location-save-btn"
+                    onClick={handleSaveLocation}
+                    disabled={!selectedFarm || !pendingLocation || savingLocation}
+                  >
+                    {savingLocation ? "Saving..." : "Save location"}
+                  </button>
+                  <button
+                    className="location-cancel-btn"
+                    onClick={handleCancelLocationSelection}
+                    disabled={savingLocation}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className={"overlay-btn" + (showOverlay ? " overlay-btn-active" : "")}
+                  onClick={() => setShowOverlay(!showOverlay)}
+                >
+                  <Layers size={14} />
+                  Status overlay
+                </button>
+              )}
             </div>
 
             <div className="flm-map-viewport">
@@ -91,13 +181,25 @@ function FarmLocationMap() {
                 center={CALAPAN_CENTER}
                 zoom={13}
                 onLoad={onMapLoad}
-                options={{ streetViewControl: false, mapTypeControl: false, fullscreenControl: false }}
+                onClick={isSettingLocation ? handleMapClick : undefined}
+                options={{
+                  streetViewControl: false,
+                  mapTypeControl: false,
+                  fullscreenControl: false,
+                  draggableCursor: isSettingLocation ? "crosshair" : undefined,
+                }}
               >
                 {visibleFarms.map((farm) => (
                   <Marker
                     key={farm.id}
                     position={{ lat: farm.lat, lng: farm.lng }}
-                    onClick={() => handleSelectFarm(farm)}
+                    onClick={() => {
+                      if (isSettingLocation) {
+                        setPendingLocation({ lat: farm.lat, lng: farm.lng });
+                      } else {
+                        handleSelectFarm(farm);
+                      }
+                    }}
                     icon={{
                       path: window.google.maps.SymbolPath.CIRCLE,
                       fillColor: statusColor[farm.status],
@@ -108,10 +210,30 @@ function FarmLocationMap() {
                     }}
                   />
                 ))}
+                {isSettingLocation && selectedFarm && pendingLocation && (
+                  <Marker
+                    position={pendingLocation}
+                    draggable
+                    onDragEnd={handleLocationMarkerDrag}
+                    title={`${selectedFarm.name} location`}
+                  />
+                )}
               </GoogleMap>
 
+              {isSettingLocation && selectedFarm && (
+                <div className="location-selection-help" role="status">
+                  <p>Click the map to set {selectedFarm.name}&apos;s location. Drag the pin to adjust it.</p>
+                  {pendingLocation && (
+                    <p className="location-selection-coordinates">
+                      {pendingLocation.lat.toFixed(6)}, {pendingLocation.lng.toFixed(6)}
+                    </p>
+                  )}
+                  {locationSaveError && <p className="location-save-error" role="alert">{locationSaveError}</p>}
+                </div>
+              )}
+
               {/* SELECTED FARM POPUP — floats over the map, independent of marker position */}
-              {selectedFarm && (
+              {selectedFarm && !isSettingLocation && (
                 <div className="selected-farm-popup">
                   <p className="selected-farm-label">SELECTED FARM</p>
                   <h3>{selectedFarm.name}</h3>
@@ -119,6 +241,12 @@ function FarmLocationMap() {
                   <span className={"status-pill status-pill-" + selectedFarm.status}>
                     {statusLabel[selectedFarm.status]}
                   </span>
+                  {canSetLocation && (
+                    <button className="set-location-btn" onClick={handleStartLocationSelection}>
+                      <MapPin size={14} />
+                      Set location on map
+                    </button>
+                  )}
                   <button
                     className="view-farm-btn"
                     onClick={() => navigate(`/multi-farm/${selectedFarm.id}`)}
@@ -128,7 +256,7 @@ function FarmLocationMap() {
                 </div>
               )}
 
-              <div className="map-legend">
+              {!isSettingLocation && <div className="map-legend">
                 <button
                   className={"legend-btn" + (statusFilter === "normal" ? " legend-btn-active" : "")}
                   onClick={() => handleLegendClick("normal")}
@@ -153,7 +281,7 @@ function FarmLocationMap() {
                 >
                   <span className="legend-dot legend-offline" /> Offline
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
 

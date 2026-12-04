@@ -85,6 +85,7 @@ function Dashboard() {
   const visiblePins = farmsWithStatus.filter((farm) => {
     if (!showOverlay) return false;
     if (statusFilter && farm.status !== statusFilter) return false;
+    if (!Number.isFinite(farm.lat) || !Number.isFinite(farm.lng)) return false;
     return true;
   });
 
