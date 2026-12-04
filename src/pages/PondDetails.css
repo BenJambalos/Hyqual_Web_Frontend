@@ -1,8 +1,12 @@
 .pd-grid {
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   gap: 16px;
   align-items: start;
+}
+
+.pd-right {
+  min-width: 0;
 }
 
 .pd-water-quality-heading {
