@@ -347,8 +347,6 @@ function PondDetails() {
                       <h3>Alert logs</h3>
                     </div>
 
-                    <p className="pd-alert-day-label">Today</p>
-
                     {pondAlerts.map((alert) => (
                       <div className="pd-alert-item" key={alert.id}>
                         <span className={"icon-box icon-box-" + (alert.status === "moderate" ? "orange" : alert.status === "offline" ? "gray" : "red")}>
