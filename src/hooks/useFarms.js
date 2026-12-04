@@ -69,6 +69,7 @@ export function useFarms() {
             ph: pond.latestReading?.phLevel ?? null,
             do: pond.latestReading?.dissolvedOxygen ?? null,
             sal: pond.latestReading?.salinity ?? null,
+            lastUpdated: Number.isFinite(lastReadingAt) ? lastReadingAt : null,
             registeredDevice: pond.registeredDevice === true || activeDevices.length > 0,
             deviceOnline: pond.deviceOnline === true || (activeDevices.length > 0
               && (hasOnlineDevice || hasRecentReading)),

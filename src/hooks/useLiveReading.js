@@ -7,18 +7,23 @@ function ecToSalinity(ecMillisiemensPerCm) {
   return Math.round(ecMillisiemensPerCm * 0.64 * 100) / 100;
 }
 
-function buildReadingData(entriesByParam) {
+export function buildReadingData(entriesByParam) {
   const params = ["temperature", "ph", "do", "ec"];
   const latestByParam = Object.fromEntries(params.map((param) => [
     param,
     entriesByParam[param].at(-1) || null,
   ]));
+  const lastUpdated = Object.values(latestByParam)
+    .filter(Boolean)
+    .reduce((latest, entry) => (
+      !latest || new Date(entry.createdAt) > new Date(latest) ? entry.createdAt : latest
+    ), null);
   const reading = {
     temp: latestByParam.temperature?.value ?? null,
     ph: latestByParam.ph?.value ?? null,
     do: latestByParam.do?.value ?? null,
     sal: ecToSalinity(latestByParam.ec?.value),
-    lastUpdated: latestByParam.temperature?.createdAt ?? null,
+    lastUpdated,
   };
 
   const historyByTimestamp = new Map();

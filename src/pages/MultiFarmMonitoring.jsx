@@ -133,7 +133,7 @@ function MultiFarmMonitoring() {
               </div>
 
               <div className="farm-card-footer">
-                <span className="updated-text">Updated {formatUpdatedAt(farm.updatedAt)}</span>
+                <span className="updated-text">Updated {formatUpdatedAt(farm.readings.lastUpdated)}</span>
                 <span className="open-farm-link" onClick={(e) => {e.stopPropagation(); navigate(`/multi-farm/${farm.id}`);}}>
             Open farm →
           </span>
