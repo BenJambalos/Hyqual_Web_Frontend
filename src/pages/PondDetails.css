@@ -6,6 +6,7 @@
 }
 
 .pd-right {
+  width: 100%;
   min-width: 0;
 }
 
@@ -113,6 +114,9 @@
 }
 
 .pd-panel {
+  width: 100%;
+  height: clamp(320px, calc(100vh - 184px), 584px);
+  overflow-y: auto;
   background: white;
   border: 1px solid #e5e7eb;
   border-radius: 16px;
