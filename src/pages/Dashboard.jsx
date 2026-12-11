@@ -94,7 +94,7 @@ function Dashboard() {
   const handlePinClick = (farm) => {
     if (mapRef.current) {
       mapRef.current.panTo({ lat: farm.lat, lng: farm.lng });
-      mapRef.current.setZoom(15);
+      mapRef.current.setZoom(18);
     }
   };
 

@@ -59,7 +59,7 @@ function FarmLocationMap() {
     setSelectedFarmId(farm.id);
     if (mapRef.current && Number.isFinite(farm.lat) && Number.isFinite(farm.lng)) {
       mapRef.current.panTo({ lat: farm.lat, lng: farm.lng }); // built-in smooth pan
-      mapRef.current.setZoom(15);
+      mapRef.current.setZoom(18);
     }
   };
 
