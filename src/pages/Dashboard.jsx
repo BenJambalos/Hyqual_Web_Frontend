@@ -256,7 +256,12 @@ function Dashboard() {
                   center={CALAPAN_CENTER}
                   zoom={13}
                   onLoad={onMapLoad}
-                  options={{ streetViewControl: false, mapTypeControl: false, fullscreenControl: false }}
+                  options={{
+                    mapTypeId: "satellite",
+                    streetViewControl: false,
+                    mapTypeControl: false,
+                    fullscreenControl: false,
+                  }}
                 >
                   {visiblePins.map((farm) => (
                     <Marker

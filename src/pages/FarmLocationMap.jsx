@@ -183,6 +183,7 @@ function FarmLocationMap() {
                 onLoad={onMapLoad}
                 onClick={isSettingLocation ? handleMapClick : undefined}
                 options={{
+                  mapTypeId: "satellite",
                   streetViewControl: false,
                   mapTypeControl: false,
                   fullscreenControl: false,
