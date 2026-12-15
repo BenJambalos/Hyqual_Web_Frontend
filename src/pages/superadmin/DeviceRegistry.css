@@ -62,6 +62,11 @@
   color: #6b7280;
 }
 
+.device-status-unknown {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
 .device-status-unassigned {
   background: #fef3c7;
   color: #d97706;

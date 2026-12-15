@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
 import { Search, Wifi, WifiOff } from "lucide-react";
 import SuperadminSidebar from "../../components/SuperadminSidebar";
-import { DEVICE_SENSORS, useDeviceStatus } from "../../hooks/useDeviceStatus";
-import { useDevices } from "../../hooks/useDevices";
+import { useDeviceStatus } from "../../hooks/useDeviceStatus";
+import { getDeviceConnectivityLabel, useDevices } from "../../hooks/useDevices";
 import { useFarms } from "../../hooks/useFarms";
 import { LIVE_DEVICE_TARGET } from "../../config/liveDeviceConfig";
 import "../Dashboard.css";
@@ -11,16 +11,10 @@ import "./DeviceRegistry.css";
 
 const filters = ["All", "Online", "Offline", "Unassigned"];
 
-function displayDeviceStatus(status) {
-  if (status?.toLowerCase() === "active") return "Online";
-  if (status?.toLowerCase() === "inactive") return "Offline";
-  return status;
-}
-
 function DeviceRegistry() {
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const { sensorStatus, assignment } = useDeviceStatus();
+  const { assignment } = useDeviceStatus();
   const { devices, loading: devicesLoading, error: devicesError } = useDevices();
   const { farms, loading: farmsLoading, error: farmsError } = useFarms();
 
@@ -35,25 +29,20 @@ function DeviceRegistry() {
       
       const baseDevice = {
         ...device,
-        status: displayDeviceStatus(device.status),
+        status: getDeviceConnectivityLabel(device.connectivityStatus),
         farm: deviceFarm?.name || device.farm || "—",
         pond: devicePond?.name || device.pond || "—",
       };
 
       if (index !== 0) return baseDevice;
 
-      const onlineSensors = DEVICE_SENSORS.filter(({ key }) => sensorStatus[key]?.online).length;
       return {
         ...baseDevice,
-        status: Object.keys(sensorStatus).length === 0
-          ? baseDevice.status
-          : onlineSensors === DEVICE_SENSORS.length ? "Online" : "Offline",
         farm: liveFarm?.name || deviceFarm?.name || device.farm || "—",
         pond: livePond?.name || devicePond?.name || device.pond || "—",
-        sensorStatus,
       };
     });
-  }, [devices, farms, sensorStatus, liveFarm, livePond]);
+  }, [devices, farms, liveFarm, livePond]);
 
   const loading = devicesLoading || farmsLoading;
   const loadError = devicesError || farmsError;

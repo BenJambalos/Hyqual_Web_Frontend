@@ -1,6 +1,13 @@
 import { useMemo } from "react";
 import { useCollection } from "./useCollection";
 
+export function getDeviceConnectivityLabel(connectivityStatus) {
+  const status = String(connectivityStatus || "").toLowerCase();
+  if (status === "offline") return "Offline";
+  if (status === "online" || status === "weak") return "Online";
+  return "Unknown";
+}
+
 export function useDevices() {
   const { items, loading, error } = useCollection("devices");
 
