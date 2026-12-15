@@ -25,6 +25,16 @@ function getUserName(users, ownerId) {
   return [user.firstName, user.lastName].filter(Boolean).join(" ");
 }
 
+export function isDeviceOnline(device, now = Date.now()) {
+  const connectivityStatus = String(device.connectivityStatus).toLowerCase();
+  if (connectivityStatus === "offline") return false;
+  const lastSeenAt = device.lastSeenAt ? parseDatabaseTimestamp(device.lastSeenAt) : NaN;
+  return ["online", "weak"].includes(connectivityStatus)
+    || (Number.isFinite(lastSeenAt)
+      && now - lastSeenAt >= 0
+      && now - lastSeenAt <= 5 * 60 * 1000);
+}
+
 export function useFarms() {
   const { items: sourceFarms, loading: farmsLoading, error: farmsError } = useCollection("farms");
   const { items: sourcePonds, loading: pondsLoading, error: pondsError } = useCollection("ponds");
@@ -54,13 +64,9 @@ export function useFarms() {
           const hasRecentReading = Number.isFinite(lastReadingAt)
             && now - lastReadingAt >= 0
             && now - lastReadingAt <= 5 * 60 * 1000;
-          const hasOnlineDevice = activeDevices.some((device) => {
-            const lastSeenAt = device.lastSeenAt ? parseDatabaseTimestamp(device.lastSeenAt) : NaN;
-            return ["online", "weak"].includes(String(device.connectivityStatus).toLowerCase())
-              || (Number.isFinite(lastSeenAt)
-                && now - lastSeenAt >= 0
-                && now - lastSeenAt <= 5 * 60 * 1000);
-          });
+          const hasOnlineDevice = activeDevices.some((device) => isDeviceOnline(device, now));
+          const hasExplicitOfflineDevice = activeDevices.some((device) =>
+            String(device.connectivityStatus).toLowerCase() === "offline");
 
           return {
             id: pondId,
@@ -72,7 +78,7 @@ export function useFarms() {
             lastUpdated: Number.isFinite(lastReadingAt) ? lastReadingAt : null,
             registeredDevice: pond.registeredDevice === true || activeDevices.length > 0,
             deviceOnline: pond.deviceOnline === true || (activeDevices.length > 0
-              && (hasOnlineDevice || hasRecentReading)),
+              && (hasOnlineDevice || (hasRecentReading && !hasExplicitOfflineDevice))),
           };
         }),
     };

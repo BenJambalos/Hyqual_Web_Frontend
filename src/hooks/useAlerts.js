@@ -1,8 +1,6 @@
-import { useMemo } from "react";
 import { useCollection } from "./useCollection";
 import { useFarms } from "./useFarms";
 import { useLiveReading } from "./useLiveReading";
-import { buildOfflineDeviceAlerts } from "../utils/monitoringStatus";
 import {
   getAlertTimestamp,
   normalizeStoredAlerts,
@@ -13,13 +11,9 @@ export function useAlerts() {
   const { items, loading: alertsLoading, error: alertsError } = useCollection("alerts");
   const { farms, loading: farmsLoading, error: farmsError } = useFarms();
   const { history } = useLiveReading();
-  const offlineAlerts = useMemo(
-    () => farmsLoading ? [] : buildOfflineDeviceAlerts(farms),
-    [farms, farmsLoading],
-  );
   const storedAlerts = normalizeStoredAlerts(items, farms);
   const generatedAlerts = reconcileReadingAlerts(history, farms);
-  const alerts = [...generatedAlerts, ...offlineAlerts, ...storedAlerts]
+  const alerts = [...generatedAlerts, ...storedAlerts]
     .sort((a, b) => (getAlertTimestamp(b.createdAt)?.getTime() ?? 0)
       - (getAlertTimestamp(a.createdAt)?.getTime() ?? 0));
 

@@ -7,7 +7,7 @@ import {
 import { useLiveReading } from "../hooks/useLiveReading";
 import { useFarms } from "../hooks/useFarms";
 import { useCollection } from "../hooks/useCollection";
-import { buildOfflineDeviceAlerts, getFarmMonitoringStatus } from "../utils/monitoringStatus";
+import { getFarmMonitoringStatus } from "../utils/monitoringStatus";
 import {
   getAlertTimestamp,
   normalizeStoredAlerts,
@@ -64,7 +64,6 @@ function Dashboard() {
 
   const alerts = [
     ...reconcileReadingAlerts(liveHistory, farms),
-    ...buildOfflineDeviceAlerts(farms),
     ...normalizeStoredAlerts(storedAlertItems, farms),
   ].sort((a, b) => (getAlertTimestamp(b.createdAt)?.getTime() ?? 0)
     - (getAlertTimestamp(a.createdAt)?.getTime() ?? 0));

@@ -69,6 +69,24 @@ describe("alert normalization and generation", () => {
     });
   });
 
+  it("normalizes persisted device-offline alerts with their recorded timestamp", () => {
+    const [alert] = normalizeStoredAlerts([{
+      farm_id: 3,
+      pond_id: 7,
+      title: "Device Offline",
+      source: "device_offline",
+      alert_level: "low",
+      created_at: "2026-11-02T04:00:00.000Z",
+    }], farms, now);
+
+    expect(alert).toMatchObject({
+      status: "offline",
+      displayTime: new Date("2026-11-02T04:00:00.000Z").toLocaleString(),
+      daysAgo: 2,
+      createdAt: "2026-11-02T04:00:00.000Z",
+    });
+  });
+
   it("does not turn a missing or invalid timestamp into a current alert time", () => {
     expect(getAlertTimestamp(null)).toBeNull();
     expect(getAlertTimestamp("not-a-date")).toBeNull();

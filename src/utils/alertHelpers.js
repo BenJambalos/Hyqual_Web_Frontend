@@ -209,7 +209,10 @@ export function normalizeStoredAlerts(items, farms, now = new Date()) {
     const pond = farm?.ponds.find((item) => String(item.id) === String(normalizedPondId));
     const timestamp = getAlertTimestamp(alert.createdAt ?? alert.created_at);
     const alertLevel = String(alert.status ?? alert.alertLevel ?? alert.alert_level ?? "moderate").toLowerCase();
-    const status = ({ low: "normal", medium: "moderate", high: "critical" })[alertLevel] ?? alertLevel;
+    const isOfflineDeviceAlert = alert.source === "device_offline" || alert.title === "Device Offline";
+    const status = isOfflineDeviceAlert
+      ? "offline"
+      : ({ low: "normal", medium: "moderate", high: "critical" })[alertLevel] ?? alertLevel;
     const ageMs = timestamp ? now.getTime() - timestamp.getTime() : null;
     return {
       ...alert,
@@ -217,6 +220,7 @@ export function normalizeStoredAlerts(items, farms, now = new Date()) {
       pondId: normalizedPondId,
       status,
       isResolved: Boolean(alert.isResolved ?? alert.is_resolved),
+      riskLabel: isOfflineDeviceAlert ? (alert.riskLabel ?? "Communication") : alert.riskLabel,
       farmName: farm?.name ?? alert.farmName ?? alert.farm_name ?? "",
       pond: alert.pond ?? alert.pondName ?? pond?.name ?? "",
       message: alert.message ?? alert.alertMessage ?? alert.alert_message ?? "",
