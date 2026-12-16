@@ -14,6 +14,7 @@ import { useAlerts } from "../hooks/useAlerts";
 import { useReportReadings } from "../hooks/useReportReadings";
 import { LIVE_DEVICE_TARGET } from "../config/liveDeviceConfig";
 import { getPondMonitoringStatus } from "../utils/monitoringStatus";
+import { formatUpdatedAt } from "../utils/formatUpdatedAt";
 import { buildReportBlob, formatFileSize } from "../utils/reportExport";
 import "./Dashboard.css";
 import "./FarmDetails.css";
@@ -176,7 +177,7 @@ function PondDetails() {
                   </div>
                   <p>Owner: {farm.owner}</p>
                   <p>Location: {farm.location}</p>
-                  <p>Updated {farm.updatedAt}</p>
+                  <p>Updated {formatUpdatedAt(farm.updatedAt)}</p>
                 </div>
 
                 <h3 className="pd-water-quality-heading">Water Quality</h3>
