@@ -41,7 +41,7 @@ describe("monitoring status", () => {
         deviceOnline: true,
         temp: 28,
         ph: 8,
-        do: 6,
+        do: 7,
         sal: 18,
       },
     ])).toBe("normal");

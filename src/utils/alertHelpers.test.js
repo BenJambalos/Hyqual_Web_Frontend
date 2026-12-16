@@ -36,8 +36,8 @@ describe("alert normalization and generation", () => {
   it("generates alerts only from each pond's latest recent abnormal reading", () => {
     const alerts = buildReadingAlerts([
       { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", temp: 20 },
-      { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", temp: 29 },
-      { pondId: 8, createdAt: "2026-11-04T03:58:00.000Z", ph: 6 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", temp: 28 },
+      { pondId: 8, createdAt: "2026-11-04T03:58:00.000Z", ph: 5.9 },
       { pondId: 8, createdAt: "2026-11-04T03:50:00.000Z", temp: 20 },
       { pondId: 99, createdAt: "2026-11-04T03:59:00.000Z", temp: 20 },
     ], farms, now);
@@ -49,6 +49,17 @@ describe("alert normalization and generation", () => {
       pond: "Pond 8",
       parameter: "pH",
       status: "critical",
+    });
+  });
+
+  it("warns when pH is approaching the upper safe limit", () => {
+    const alerts = buildReadingAlerts([
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 8.4 },
+    ], farms, now);
+
+    expect(alerts[0]).toMatchObject({
+      status: "moderate",
+      message: "pH at 8.4 pH is approaching the upper limit of the safe range (6.5-8.5 pH)",
     });
   });
 
@@ -95,13 +106,13 @@ describe("alert normalization and generation", () => {
   it("keeps the first alert timestamp until fresh readings resolve the condition", () => {
     const firstAt = new Date("2026-11-04T03:59:00.000Z");
     const first = reconcileReadingAlerts([
-      { pondId: 7, createdAt: firstAt.toISOString(), ph: 6 },
+      { pondId: 7, createdAt: firstAt.toISOString(), ph: 5.9 },
     ], farms, now);
     const alertId = first[0].id;
 
     const stillCritical = reconcileReadingAlerts([
-      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 6 },
-      { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", ph: 6.2 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 5.9 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", ph: 5.8 },
     ], farms, now);
     expect(stillCritical).toHaveLength(1);
     expect(stillCritical[0]).toMatchObject({
@@ -112,8 +123,8 @@ describe("alert normalization and generation", () => {
     });
 
     const resolved = reconcileReadingAlerts([
-      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 6 },
-      { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", ph: 6.2 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 5.9 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", ph: 5.8 },
       { pondId: 7, createdAt: "2026-11-04T03:59:50.000Z", ph: 8 },
     ], farms, now);
     expect(resolved).toHaveLength(1);
@@ -127,14 +138,14 @@ describe("alert normalization and generation", () => {
 
   it("starts a new alert after a resolved condition becomes abnormal again", () => {
     reconcileReadingAlerts([
-      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 6 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 5.9 },
     ], farms, now);
     const afterRecovery = reconcileReadingAlerts([
-      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 6 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 5.9 },
       { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", ph: 8 },
     ], farms, now);
     const afterRecurrence = reconcileReadingAlerts([
-      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 6 },
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", ph: 5.9 },
       { pondId: 7, createdAt: "2026-11-04T03:59:30.000Z", ph: 8 },
       { pondId: 7, createdAt: "2026-11-04T03:59:50.000Z", ph: 6 },
     ], farms, now);
