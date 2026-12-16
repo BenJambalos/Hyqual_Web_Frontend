@@ -143,4 +143,32 @@ describe("report date periods", () => {
     expect(report.farms[0].ponds.map((pond) => pond.pondName)).toEqual(["Pond 1", "Pond 2"]);
     expect(report.isScoped).toBe(true);
   });
+
+  it("limits report metrics, incidents, and incident columns to selected parameters", () => {
+    const report = getReportData(
+      3,
+      {},
+      [],
+      [{ id: 2, name: "Farm", ponds: [{ id: 3, name: "Pond" }] }],
+      now,
+      {
+        ponds: [{
+          pondId: "3",
+          temperature: { average: 30, min: 29, max: 31, count: 3 },
+          ph: { average: 8.4, min: 8.2, max: 8.5, count: 3 },
+        }],
+        incidents: [
+          { pondId: "3", parameter: "temperature", value: 31, recordedAt: "2026-11-04T08:00:00" },
+          { pondId: "3", parameter: "ph", value: 8.5, recordedAt: "2026-11-04T09:00:00" },
+        ],
+      },
+      ["phLevel"],
+    );
+
+    expect(report.farms[0].ponds[0].parameters.map((parameter) => parameter.parameter))
+      .toEqual(["pH Level"]);
+    expect(report.farms[0].ponds[0].incidents.map((incident) => incident.parameter))
+      .toEqual(["pH Level"]);
+    expect(report.parameterColumns).toEqual([{ key: "phLevel", label: "pH" }]);
+  });
 });

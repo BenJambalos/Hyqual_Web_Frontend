@@ -17,10 +17,16 @@ import {
   formatDateRange,
 } from "../utils/reportAnalytics";
 import { useReportReadings } from "../hooks/useReportReadings";
+import { REPORT_PARAMETERS } from "../utils/reportParameters";
 
-const statusFilters = ["All", "Normal", "Critical", "Warning", "Offline"];
+const statusFilters = ["All", "Normal", "Critical", "Moderate", "Offline"];
 
-const filterKeyMap = { Normal: "normal", Critical: "critical", Warning: "warning", Offline: "offline" };
+const filterKeyMap = { Normal: "normal", Critical: "critical", Moderate: "moderate", Offline: "offline" };
+const parameterFilterOrder = ["phLevel", "salinity", "temperature", "dissolvedOxygen"];
+const parameterFilters = parameterFilterOrder
+  .map((key) => REPORT_PARAMETERS.find((parameter) => parameter.key === key))
+  .filter(Boolean);
+const allParameterKeys = REPORT_PARAMETERS.map((parameter) => parameter.key);
 
 function ReportsAnalytics() {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -29,6 +35,7 @@ function ReportsAnalytics() {
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [previewReportId, setPreviewReportId] = useState(null);
   const [selectedFarmId, setSelectedFarmId] = useState("all");
+  const [selectedParameterKeys, setSelectedParameterKeys] = useState([]);
   const [farmSearchQuery, setFarmSearchQuery] = useState("");
   const [isFarmDropdownOpen, setIsFarmDropdownOpen] = useState(false);
   const farmDropdownRef = useRef(null);
@@ -45,7 +52,15 @@ function ReportsAnalytics() {
   const rangedHistory = customRange
     ? filterHistoryByDateRange(liveHistory, customRange)
     : filterHistoryByDateRange(liveHistory, defaultRange);
-  const { trend: trendData, distribution: statusDistribution } = buildAnalytics(rangedHistory);
+  const effectiveParameterKeys = selectedParameterKeys.length ? selectedParameterKeys : allParameterKeys;
+  const selectedParameterLabels = parameterFilters
+    .filter((parameter) => effectiveParameterKeys.includes(parameter.key))
+    .map((parameter) => parameter.label)
+    .join(", ");
+  const { trend: trendData, distribution: statusDistribution } = buildAnalytics(
+    rangedHistory,
+    effectiveParameterKeys,
+  );
   const dateRangeLabel = displayedRange
     ? formatDateRange(displayedRange.from, displayedRange.to)
     : "No readings";
@@ -59,7 +74,15 @@ function ReportsAnalytics() {
   const reportScope = selectedFarmId === "all" ? {} : { farmId: selectedFarmId };
   const reportMetadata = Object.fromEntries(summaryReports.map((report) => {
     const readings = reportReadingsById[report.id];
-    const data = readings?.data && getReportData(report.id, reportScope, [], farms, undefined, readings.data);
+    const data = readings?.data && getReportData(
+      report.id,
+      reportScope,
+      [],
+      farms,
+      undefined,
+      readings.data,
+      effectiveParameterKeys,
+    );
     return [report.id, {
       dateRange: data?.dateRange || (readings?.loading ? "Loading..." : readings?.error ? "Unable to load" : "—"),
       size: data ? formatFileSize(buildReportBlob(data, selectedFormats[report.id]).size) : "—",
@@ -68,7 +91,7 @@ function ReportsAnalytics() {
 
   const activeChartKeys =
     activeFilter === "All"
-      ? ["normal", "critical", "warning", "offline"]
+      ? ["normal", "critical", "moderate", "offline"]
       : [filterKeyMap[activeFilter]];
 
   useEffect(() => {
@@ -101,6 +124,15 @@ function ReportsAnalytics() {
     setOpenDropdownId(null);
   };
 
+  const handleParameterToggle = (parameterKey) => {
+    setSelectedParameterKeys((current) => {
+      const selected = current.length ? current : allParameterKeys;
+      return selected.includes(parameterKey)
+        ? selected.filter((key) => key !== parameterKey)
+        : [...selected, parameterKey];
+    });
+  };
+
   const handlePreview = (report) => {
     setPreviewReportId(report.id);
   };
@@ -116,7 +148,15 @@ function ReportsAnalytics() {
       alert("Unable to load report readings. Please refresh the page and try again.");
       return;
     }
-    const fullData = getReportData(report.id, reportScope, liveHistory, farms, undefined, readings.data);
+    const fullData = getReportData(
+      report.id,
+      reportScope,
+      liveHistory,
+      farms,
+      undefined,
+      readings.data,
+      effectiveParameterKeys,
+    );
 
     if (!fullData) {
       alert("No data available to export for this report yet.");
@@ -137,6 +177,7 @@ function ReportsAnalytics() {
             reportId={previewReportId}
             scope={reportScope}
             farmData={farms}
+            selectedParameterKeys={effectiveParameterKeys}
             onClose={() => setPreviewReportId(null)}
           />
         ) : (
@@ -157,6 +198,25 @@ function ReportsAnalytics() {
                   {f}
                 </button>
               ))}
+              <div className="summary-parameter-filter" role="group" aria-label="Filter by parameter">
+                <span>Parameters</span>
+                <div className="summary-parameter-options">
+                  {parameterFilters.map((parameter) => {
+                    const isSelected = effectiveParameterKeys.includes(parameter.key);
+                    return (
+                      <button
+                        type="button"
+                        key={parameter.key}
+                        className={"filter-pill" + (isSelected ? " filter-pill-active" : "")}
+                        aria-pressed={isSelected}
+                        onClick={() => handleParameterToggle(parameter.key)}
+                      >
+                        {parameter.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="summary-farm-filter">
                 <span>Farm</span>
                 <div className="summary-farm-dropdown" ref={farmDropdownRef}>
@@ -225,8 +285,8 @@ function ReportsAnalytics() {
               <div className="chart-card">
                 <div className="chart-card-header">
                   <div>
-                    <h3>Overall Water Quality Risk Trend</h3>
-                    <p>{selectedFarm?.name || "Aggregated across all monitored farms"}</p>
+                    <h3>Parameter Status Trend</h3>
+                    <p>{selectedFarm?.name || "All monitored farms"} · {selectedParameterLabels}</p>
                   </div>
                   <div className="trend-date-control">
                     <span className="trend-date-range">{dateRangeLabel}</span>
@@ -266,6 +326,7 @@ function ReportsAnalytics() {
 
               <div className="distribution-card">
                 <h3>Farm status distribution</h3>
+                <p className="distribution-subtitle">{selectedParameterLabels}</p>
 
                 {filteredDistribution.map((s) => (
                   <div className="distribution-row" key={s.label}>

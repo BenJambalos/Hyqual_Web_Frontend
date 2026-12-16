@@ -121,6 +121,48 @@ describe("report export file metadata", () => {
     );
   });
 
+  it("exports only the selected parameter in compliance and incident columns", async () => {
+    const selectedReport = {
+      ...report,
+      parameterColumns: [{ key: "phLevel", label: "pH" }],
+      farms: [{
+        ...farmData[0],
+        ponds: [{
+          ...farmData[0].ponds[0],
+          parameters: [{
+            parameter: "pH Level",
+            sampleCount: 3,
+            average: "8.40",
+            min: "8.20",
+            max: "8.50",
+            status: "moderate",
+          }],
+          incidents: [{
+            timestamp: "November 4, 2026 9:00AM",
+            parameter: "pH Level",
+            parameterKey: "phLevel",
+            value: "8.50",
+            description: "pH Level reading flagged critical.",
+          }],
+        }],
+      }],
+    };
+    const csv = await buildReportBlob(selectedReport, "CSV").text();
+
+    expect(csv).toContain('"Timestamp","pH","Alert Description and Risk"');
+    expect(csv).toContain('"North Farm","Pond A","November 4, 2026 9:00AM","8.50","pH Level reading flagged critical."');
+    expect(csv).not.toContain('"Dissolved Oxygen","Temperature","Salinity"');
+
+    const workbook = XLSX.read(await buildReportBlob(selectedReport, "XLSX").arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets["North Farm"], { header: 1 });
+    const sheetText = JSON.stringify(rows);
+    expect(sheetText).toContain('["Farm","Owner","Location","Pond","Parameter","Samples","Daily Avg","Min","Max","Status"]');
+    expect(sheetText).toContain('["Farm","Pond","Timestamp","pH","Alert Description and Risk"]');
+    expect(sheetText).toContain('["North Farm","Pond A","November 4, 2026 9:00AM","8.50","pH Level reading flagged critical."]');
+    expect(sheetText).not.toContain("Dissolved Oxygen");
+    expect(sheetText).not.toContain("Water Temperature");
+  });
+
   it("creates a separate Excel worksheet for each farm", async () => {
     const blob = buildReportBlob({ ...report, farms: farmData }, "XLSX");
     const workbook = XLSX.read(await blob.arrayBuffer(), { type: "array" });

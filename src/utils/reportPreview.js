@@ -1,4 +1,7 @@
 import { getParamStatus } from "./thresholds";
+import { REPORT_INCIDENT_PARAMETER_COLUMNS, REPORT_PARAMETERS } from "./reportParameters";
+
+export { REPORT_INCIDENT_PARAMETER_COLUMNS };
 
 const REPORT_DEFINITIONS = {
   1: { title: "Weekly Summary Report", period: "week" },
@@ -7,22 +10,15 @@ const REPORT_DEFINITIONS = {
   4: { title: "Daily Summary Report", period: "day" },
 };
 
-const paramMeta = {
-  temperature: { label: "Water Temperature", unit: "°C", key: "temperature", apiKey: "temperature", thresholdKey: "temp" },
-  phLevel: { label: "pH Level", unit: "", key: "phLevel", apiKey: "ph", thresholdKey: "ph" },
-  dissolvedOxygen: { label: "Dissolved Oxygen (DO)", unit: "mg/L", key: "dissolvedOxygen", apiKey: "dissolvedOxygen", thresholdKey: "do" },
-  salinity: { label: "Salinity", unit: "ppt", key: "salinity", apiKey: "salinity", thresholdKey: "sal" },
-};
-
-export const REPORT_INCIDENT_PARAMETER_COLUMNS = [
-  { key: "phLevel", label: "pH" },
-  { key: "dissolvedOxygen", label: "Dissolved Oxygen" },
-  { key: "temperature", label: "Temperature" },
-  { key: "salinity", label: "Salinity" },
-];
-
 export function getIncidentParameterValue(incident, parameterKey) {
   return incident.parameterKey === parameterKey ? incident.value : "—";
+}
+
+function normalizeParameterKeys(selectedParameterKeys) {
+  const selected = REPORT_PARAMETERS
+    .filter((parameter) => selectedParameterKeys?.includes(parameter.key))
+    .map((parameter) => parameter.key);
+  return selected.length ? selected : REPORT_PARAMETERS.map((parameter) => parameter.key);
 }
 
 function average(values) {
@@ -119,11 +115,12 @@ export function getReportPeriod(reportId, now = new Date()) {
     };
 }
 
-function buildPondReport(pond, liveHistory = [], aggregatePond, aggregateData) {
+function buildPondReport(pond, liveHistory = [], aggregatePond, aggregateData, selectedParameterKeys) {
   const pondHistory = liveHistory.filter((row) => String(row.pondId) === String(pond.id));
   const rows = liveRowsToReportRows(pondHistory);
+  const selectedParameters = REPORT_PARAMETERS.filter((meta) => selectedParameterKeys.includes(meta.key));
 
-  const parameters = Object.values(paramMeta).map((meta) => {
+  const parameters = selectedParameters.map((meta) => {
     const metric = aggregatePond?.[meta.apiKey];
     const values = rows.map((row) => row[meta.key]).filter((value) => value != null);
     const averageValue = aggregateData
@@ -133,11 +130,11 @@ function buildPondReport(pond, liveHistory = [], aggregatePond, aggregateData) {
     const maxValue = aggregateData ? metric?.max : values.length ? Math.max(...values) : null;
     const sampleCount = aggregateData ? metric?.count || 0 : values.length;
     if (averageValue == null) {
-      return { parameter: meta.label, sampleCount, average: "—", min: "—", max: "—", status: "offline" };
+      return { parameter: meta.reportLabel, sampleCount, average: "—", min: "—", max: "—", status: "offline" };
     }
 
     return {
-      parameter: meta.label,
+      parameter: meta.reportLabel,
       sampleCount,
       average: formatValue(averageValue, meta.unit),
       min: formatValue(minValue, meta.unit),
@@ -148,38 +145,50 @@ function buildPondReport(pond, liveHistory = [], aggregatePond, aggregateData) {
 
   const incidents = [];
   const reportIncidents = aggregateData
-    ? (aggregateData.incidents || []).filter((incident) => String(incident.pondId) === String(pond.id))
-    : rows.flatMap((row) => Object.values(paramMeta)
+    ? (aggregateData.incidents || []).filter((incident) => (
+      String(incident.pondId) === String(pond.id)
+      && selectedParameters.some((meta) => meta.apiKey === incident.parameter)
+    ))
+    : rows.flatMap((row) => selectedParameters
       .filter((meta) => row[meta.key] != null)
       .map((meta) => ({
-        parameter: meta.apiKey === "ph" ? "ph" : meta.apiKey,
+        parameter: meta.apiKey,
         value: row[meta.key],
         recordedAt: row.recordedAt,
       }))
       .filter((incident) => {
-        const meta = Object.values(paramMeta).find((item) => item.apiKey === incident.parameter);
+        const meta = selectedParameters.find((item) => item.apiKey === incident.parameter);
         return getParamStatus(meta.thresholdKey, incident.value) !== "normal";
       }));
   reportIncidents.forEach((incident) => {
-    const meta = Object.values(paramMeta).find((item) => item.apiKey === incident.parameter);
+    const meta = selectedParameters.find((item) => item.apiKey === incident.parameter);
     if (!meta) return;
     const status = getParamStatus(meta.thresholdKey, incident.value);
     const value = formatValue(incident.value, meta.unit);
     incidents.push({
       timestamp: formatReportTimestamp(incident.recordedAt),
-      parameter: meta.label,
+      parameter: meta.reportLabel,
       parameterKey: meta.key,
       value,
-      description: `${meta.label} reading of ${value} flagged ${status}.`,
+      description: `${meta.reportLabel} reading of ${value} flagged ${status}.`,
     });
   });
 
   return { pondName: pond.name, parameters, incidents };
 }
 
-export function getReportData(reportId, scope = {}, liveHistory = [], farmData = [], now = new Date(), aggregateData = null) {
+export function getReportData(
+  reportId,
+  scope = {},
+  liveHistory = [],
+  farmData = [],
+  now = new Date(),
+  aggregateData = null,
+  selectedParameterKeys = [],
+) {
   const definition = REPORT_DEFINITIONS[reportId];
   if (!definition) return null;
+  const parameterKeys = normalizeParameterKeys(selectedParameterKeys);
   const period = getReportPeriod(reportId, now);
   const periodHistory = liveHistory.filter((row) => {
     const timestamp = new Date(row.createdAt).getTime();
@@ -204,6 +213,7 @@ export function getReportData(reportId, scope = {}, liveHistory = [], farmData =
       periodHistory,
       aggregateByPond.get(String(pond.id)),
       aggregateData,
+      parameterKeys,
     ));
     const severity = { normal: 0, moderate: 1, critical: 2, offline: 1 };
     const allStatuses = ponds.flatMap((pond) => pond.parameters.map((parameter) => parameter.status));
@@ -236,6 +246,8 @@ export function getReportData(reportId, scope = {}, liveHistory = [], farmData =
     generatedDate: period.generatedDate,
     preparedFor: "BFAR Oriental Mindoro",
     reportId: period.reportId,
+    parameterKeys,
+    parameterColumns: REPORT_INCIDENT_PARAMETER_COLUMNS.filter((column) => parameterKeys.includes(column.key)),
     summary,
     farms: farmReports,
     isScoped: Boolean(scope.farmId),

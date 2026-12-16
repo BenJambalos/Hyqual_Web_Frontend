@@ -1,7 +1,10 @@
+import { getParamStatus } from "./thresholds";
+import { REPORT_PARAMETERS } from "./reportParameters";
+
 const chartColors = {
   normal: "#1f9d6e",
   critical: "#dc2626",
-  warning: "#f59e0b",
+  moderate: "#f59e0b",
   offline: "#6b7280",
 };
 
@@ -80,7 +83,11 @@ export function formatDateRange(from, to) {
   return `${startMonth} ${start.getDate()}, ${startYear} - ${endMonth} ${end.getDate()}, ${endYear}`;
 }
 
-export function buildAnalytics(history) {
+export function buildAnalytics(history, selectedParameterKeys = []) {
+  const selectedKeys = selectedParameterKeys.length
+    ? new Set(selectedParameterKeys)
+    : new Set(REPORT_PARAMETERS.map((parameter) => parameter.key));
+  const selectedParameters = REPORT_PARAMETERS.filter((parameter) => selectedKeys.has(parameter.key));
   const groups = history.reduce((result, reading) => {
     const date = new Date(reading.createdAt);
     const key = Number.isNaN(date.getTime())
@@ -90,35 +97,34 @@ export function buildAnalytics(history) {
       month: key,
       normal: 0,
       critical: 0,
-      warning: 0,
+      moderate: 0,
       offline: 0,
     };
-    if (reading.status === "normal") group.normal += 1;
-    if (reading.status === "critical") group.critical += 1;
-    if (reading.status === "moderate") group.warning += 1;
-    if (reading.status === "offline") group.offline += 1;
+    selectedParameters.forEach((parameter) => {
+      const status = getParamStatus(parameter.thresholdKey, reading[parameter.historyKey]);
+      group[status] += 1;
+    });
     result[key] = group;
     return result;
   }, {});
 
   const trend = Object.values(groups).reverse();
-  const total = history.length || 1;
   const statuses = [
     { label: "Normal", key: "normal" },
     { label: "Critical", key: "critical" },
-    { label: "Warning", key: "moderate" },
+    { label: "Moderate", key: "moderate" },
     { label: "Offline", key: "offline" },
   ];
+  const counts = statuses.map(({ key }) => trend.reduce((total, group) => total + group[key], 0));
+  const total = counts.reduce((sum, count) => sum + count, 0);
 
   return {
     trend,
-    distribution: statuses.map(({ label, key }) => ({
+    distribution: statuses.map(({ label, key }, index) => ({
       label,
-      key: label === "Warning" ? "warning" : key,
-      color: chartColors[label === "Warning" ? "warning" : key],
-      percent: Math.round(
-        (history.filter((reading) => reading.status === key).length / total) * 100
-      ),
+      key,
+      color: chartColors[key],
+      percent: total ? Math.round((counts[index] / total) * 100) : 0,
     })),
   };
 }

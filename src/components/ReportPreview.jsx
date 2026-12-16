@@ -4,7 +4,6 @@ import logoIcon from "../assets/hyqual-logo-icon.png";
 import {
   getIncidentParameterValue,
   getReportData,
-  REPORT_INCIDENT_PARAMETER_COLUMNS,
 } from "../utils/reportPreview";
 import { useReportReadings } from "../hooks/useReportReadings";
 import { useFarms } from "../hooks/useFarms";
@@ -14,11 +13,19 @@ const statusLabel = { normal: "NORMAL", moderate: "MODERATE", critical: "CRITICA
 
 // scope (optional): { farmId } or { farmId, pondId } — limits the report to
 // just that farm/pond instead of every farm. Leave undefined for the full report.
-function ReportPreview({ reportId, scope, onClose, farmData }) {
+function ReportPreview({ reportId, scope, onClose, farmData, selectedParameterKeys }) {
   const [farmIndex, setFarmIndex] = useState(0);
   const { data: reportReadings, loading: readingsLoading, error: readingsError } = useReportReadings(reportId);
   const { farms, loading: farmsLoading, error: farmsError } = useFarms();
-  const report = getReportData(reportId, scope, [], farmData ?? farms, undefined, reportReadings);
+  const report = getReportData(
+    reportId,
+    scope,
+    [],
+    farmData ?? farms,
+    undefined,
+    reportReadings,
+    selectedParameterKeys,
+  );
 
   if ((farmsLoading && !farmData) || readingsLoading) {
     return <div className="report-preview-wrapper"><p>Loading report data...</p></div>;
@@ -175,7 +182,7 @@ function ReportPreview({ reportId, scope, onClose, farmData }) {
                     <thead>
                       <tr>
                         <th>Time Stamp</th>
-                        {REPORT_INCIDENT_PARAMETER_COLUMNS.map((column) => (
+                        {report.parameterColumns.map((column) => (
                           <th key={column.key}>{column.label}</th>
                         ))}
                         <th>Alert Description and Risk</th>
@@ -185,7 +192,7 @@ function ReportPreview({ reportId, scope, onClose, farmData }) {
                       {pond.incidents.map((inc, i) => (
                         <tr key={i}>
                           <td>{inc.timestamp}</td>
-                          {REPORT_INCIDENT_PARAMETER_COLUMNS.map((column) => (
+                          {report.parameterColumns.map((column) => (
                             <td key={column.key}>{getIncidentParameterValue(inc, column.key)}</td>
                           ))}
                           <td>{inc.description}</td>
