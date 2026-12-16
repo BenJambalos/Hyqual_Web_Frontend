@@ -63,6 +63,17 @@ describe("alert normalization and generation", () => {
     });
   });
 
+  it("reports a critical alert when dissolved oxygen reaches its upper limit", () => {
+    const alerts = buildReadingAlerts([
+      { pondId: 7, createdAt: "2026-11-04T03:59:00.000Z", do: 12 },
+    ], farms, now);
+
+    expect(alerts[0]).toMatchObject({
+      status: "critical",
+      message: "Dissolved oxygen at 12 mg/L has reached the upper limit of the safe range (5-12 mg/L)",
+    });
+  });
+
   it("normalizes stored severity and calculates correct local date and age", () => {
     const [alert] = normalizeStoredAlerts([{
       farm_id: 3,

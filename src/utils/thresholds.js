@@ -1,8 +1,8 @@
 export const THRESHOLDS = {
-  temp: { normalMin: 25, normalMax: 30, moderateMin: 23, moderateMax: 32, warningMargin: 1 },
-  ph: { normalMin: 6.5, normalMax: 8.5, moderateMin: 6, moderateMax: 9, warningMargin: 0.1 },
-  do: { normalMin: 5, normalMax: 12, moderateMin: 3, moderateMax: 14, warningMargin: 1 },
-  sal: { normalMin: 10, normalMax: 25, moderateMin: 5, moderateMax: 30, warningMargin: 1 },
+  temp: { normalMin: 25, normalMax: 30, warningMargin: 1 },
+  ph: { normalMin: 6.5, normalMax: 8.5, warningMargin: 0.1 },
+  do: { normalMin: 5, normalMax: 12, warningMargin: 1 },
+  sal: { normalMin: 10, normalMax: 25, warningMargin: 1 },
 };
 
 export function getParamStatus(param, value) {
@@ -10,13 +10,10 @@ export function getParamStatus(param, value) {
   if (!threshold) return "normal";
   if (value == null || Number.isNaN(Number(value))) return "offline";
 
-  if (value >= threshold.normalMin && value <= threshold.normalMax) {
-    if (value <= threshold.normalMin + threshold.warningMargin
-      || value >= threshold.normalMax - threshold.warningMargin) return "moderate";
-    return "normal";
-  }
-  if (value >= threshold.moderateMin && value <= threshold.moderateMax) return "moderate";
-  return "critical";
+  if (value <= threshold.normalMin || value >= threshold.normalMax) return "critical";
+  if (value <= threshold.normalMin + threshold.warningMargin
+    || value >= threshold.normalMax - threshold.warningMargin) return "moderate";
+  return "normal";
 }
 
 export function getOverallStatus(readings) {

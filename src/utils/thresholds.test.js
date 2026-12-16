@@ -34,12 +34,16 @@ describe("water-quality thresholds", () => {
   });
 
   it.each([
-    ["temp", 22],
-    ["ph", 5.9],
-    ["do", 2.9],
-    ["sal", 4.9],
-    ["do", 14.1],
-  ])("marks %s at %s beyond its moderate band critical", (param, value) => {
+    ["temp", 25],
+    ["temp", 30],
+    ["temp", 30.69],
+    ["ph", 6.5],
+    ["ph", 8.5],
+    ["do", 5],
+    ["do", 12],
+    ["sal", 10],
+    ["sal", 25],
+  ])("marks %s at %s on or beyond a safe-range limit critical", (param, value) => {
     expect(getParamStatus(param, value)).toBe("critical");
   });
 });

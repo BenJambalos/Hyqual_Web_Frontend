@@ -28,12 +28,15 @@ function formatThreshold(parameter, threshold) {
 
 function buildReadingMessage(parameter, value) {
   const threshold = THRESHOLDS[parameter.thresholdKey];
-  if (value >= threshold.normalMin && value <= threshold.normalMax) {
-    const direction = value <= threshold.normalMin + threshold.warningMargin ? "lower" : "upper";
-    return `${parameter.label} at ${value} ${parameter.unit} is approaching the ${direction} limit of the safe range (${formatThreshold(parameter, threshold)})`;
+  if (value < threshold.normalMin || value > threshold.normalMax) {
+    const direction = value < threshold.normalMin ? "below" : "above";
+    return `${parameter.label} at ${value} ${parameter.unit} is ${direction} the safe range of ${formatThreshold(parameter, threshold)}`;
   }
-  const direction = value < threshold.normalMin ? "below" : "above";
-  return `${parameter.label} at ${value} ${parameter.unit} is ${direction} the safe range of ${formatThreshold(parameter, threshold)}`;
+  const direction = value === threshold.normalMin ? "lower" : "upper";
+  if (value === threshold.normalMin || value === threshold.normalMax) {
+    return `${parameter.label} at ${value} ${parameter.unit} has reached the ${direction} limit of the safe range (${formatThreshold(parameter, threshold)})`;
+  }
+  return `${parameter.label} at ${value} ${parameter.unit} is approaching the ${direction} limit of the safe range (${formatThreshold(parameter, threshold)})`;
 }
 
 export function buildReadingAlerts(history, farms, now = new Date()) {
