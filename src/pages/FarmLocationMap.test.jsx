@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,5 +87,53 @@ describe("FarmLocationMap location selection", () => {
       });
     });
     expect(document.querySelector(".farm-location-selection-backdrop")).not.toBeInTheDocument();
+  });
+
+  it("saves coordinates by farm ID when multiple farms share an address", async () => {
+    useFarms.mockReturnValue({
+      farms: [
+        {
+          id: "display-key-a",
+          farmId: 41,
+          name: "First Farm",
+          owner: "Juan Cruz",
+          location: "Same address",
+          lat: null,
+          lng: null,
+          ponds: [{ id: "pond-1", registeredDevice: false, deviceOnline: false }],
+        },
+        {
+          id: "display-key-b",
+          farmId: 42,
+          name: "Second Farm",
+          owner: "Maria Santos",
+          location: "Same address",
+          lat: null,
+          lng: null,
+          ponds: [{ id: "pond-2", registeredDevice: false, deviceOnline: false }],
+        },
+      ],
+      loading: false,
+      error: null,
+    });
+
+    render(
+      <MemoryRouter>
+        <FarmLocationMap />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText("Second Farm"));
+    fireEvent.click(screen.getByRole("button", { name: /set location on map/i }));
+    fireEvent.click(screen.getByTestId("google-map"));
+    fireEvent.click(screen.getByRole("button", { name: /save location/i }));
+
+    await waitFor(() => {
+      expect(api.updateRecord).toHaveBeenCalledWith("farms", "42", {
+        latitude: 13.5,
+        longitude: 121.2,
+      });
+    });
+    expect(api.updateRecord).toHaveBeenCalledTimes(1);
   });
 });

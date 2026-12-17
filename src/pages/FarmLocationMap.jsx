@@ -13,6 +13,10 @@ const statusColor = { normal: "#1f9d6e", critical: "#dc2626", moderate: "#f59e0b
 
 const CALAPAN_CENTER = { lat: 13.4117, lng: 121.1803 };
 
+function getFarmId(farm) {
+  return String(farm.farmId ?? farm.id).replace(/^farm_/, "");
+}
+
 function FarmLocationMap() {
   const navigate = useNavigate();
   const mapRef = useRef(null);
@@ -36,12 +40,12 @@ function FarmLocationMap() {
   const farmsWithStatus = farms.filter((farm) => farm.ponds.length > 0).map((farm) => {
     return {
       ...farm,
-      ...(savedLocations[farm.id] || {}),
+      ...(savedLocations[getFarmId(farm)] || {}),
       status: getFarmMonitoringStatus(farm.ponds),
     };
   });
 
-  const selectedFarm = farmsWithStatus.find((f) => f.id === selectedFarmId);
+  const selectedFarm = farmsWithStatus.find((farm) => getFarmId(farm) === selectedFarmId);
 
   const visibleFarms = farmsWithStatus.filter((farm) => {
     if (!showOverlay) return false;
@@ -56,7 +60,7 @@ function FarmLocationMap() {
 
   const handleSelectFarm = (farm) => {
     if (isSettingLocation) return;
-    setSelectedFarmId(farm.id);
+    setSelectedFarmId(getFarmId(farm));
     if (mapRef.current && Number.isFinite(farm.lat) && Number.isFinite(farm.lng)) {
       mapRef.current.panTo({ lat: farm.lat, lng: farm.lng }); // built-in smooth pan
       mapRef.current.setZoom(18);
@@ -96,14 +100,15 @@ function FarmLocationMap() {
     if (!selectedFarm || !pendingLocation || savingLocation) return;
     setSavingLocation(true);
     setLocationSaveError(null);
+    const farmId = getFarmId(selectedFarm);
     try {
-      await api.updateRecord("farms", selectedFarm.id, {
+      await api.updateRecord("farms", farmId, {
         latitude: pendingLocation.lat,
         longitude: pendingLocation.lng,
       });
       setSavedLocations((previous) => ({
         ...previous,
-        [selectedFarm.id]: { lat: pendingLocation.lat, lng: pendingLocation.lng },
+        [farmId]: { lat: pendingLocation.lat, lng: pendingLocation.lng },
       }));
       setIsSettingLocation(false);
       setPendingLocation(null);
@@ -192,7 +197,7 @@ function FarmLocationMap() {
               >
                 {visibleFarms.map((farm) => (
                   <Marker
-                    key={farm.id}
+                    key={getFarmId(farm)}
                     position={{ lat: farm.lat, lng: farm.lng }}
                     onClick={() => {
                       if (isSettingLocation) {
@@ -207,7 +212,7 @@ function FarmLocationMap() {
                       fillOpacity: 1,
                       strokeColor: "#ffffff",
                       strokeWeight: 2,
-                      scale: farm.id === selectedFarmId ? 11 : 8,
+                      scale: getFarmId(farm) === selectedFarmId ? 11 : 8,
                     }}
                   />
                 ))}
@@ -250,7 +255,7 @@ function FarmLocationMap() {
                   )}
                   <button
                     className="view-farm-btn"
-                    onClick={() => navigate(`/multi-farm/${selectedFarm.id}`)}
+                    onClick={() => navigate(`/multi-farm/${getFarmId(selectedFarm)}`)}
                   >
                     View Farm
                   </button>
@@ -292,8 +297,8 @@ function FarmLocationMap() {
 
             {farmsWithStatus.map((farm) => (
               <div
-                key={farm.id}
-                className={"farm-list-item" + (farm.id === selectedFarmId ? " farm-list-item-active" : "")}
+                key={getFarmId(farm)}
+                className={"farm-list-item" + (getFarmId(farm) === selectedFarmId ? " farm-list-item-active" : "")}
                 onClick={() => handleSelectFarm(farm)}
               >
                 <div>
