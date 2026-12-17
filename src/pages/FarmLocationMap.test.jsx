@@ -8,15 +8,22 @@ import FarmLocationMap from "./FarmLocationMap";
 import { api } from "../api/client";
 import { useFarms } from "../hooks/useFarms";
 
+const { mapMock } = vi.hoisted(() => ({
+  mapMock: { panTo: vi.fn(), setZoom: vi.fn() },
+}));
+
 vi.mock("@react-google-maps/api", () => ({
-  GoogleMap: ({ children, onClick }) => (
-    <div
-      data-testid="google-map"
-      onClick={() => onClick?.({ latLng: { lat: () => 13.5, lng: () => 121.2 } })}
-    >
-      {children}
-    </div>
-  ),
+  GoogleMap: ({ children, onClick, onLoad }) => {
+    onLoad?.(mapMock);
+    return (
+      <div
+        data-testid="google-map"
+        onClick={() => onClick?.({ latLng: { lat: () => 13.5, lng: () => 121.2 } })}
+      >
+        {children}
+      </div>
+    );
+  },
   Marker: () => <span data-testid="map-marker" />,
   useJsApiLoader: () => ({ isLoaded: true }),
 }));
@@ -39,6 +46,8 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("hyqual_user", JSON.stringify({ role: "BFAR Admin" }));
   window.google = { maps: { SymbolPath: { CIRCLE: "circle" } } };
+  mapMock.panTo.mockClear();
+  mapMock.setZoom.mockClear();
   useFarms.mockReturnValue({
     farms: [{
       id: "farm-1",
@@ -69,6 +78,9 @@ describe("FarmLocationMap location selection", () => {
     );
 
     fireEvent.click(screen.getByText("Calapan Shrimp Farm"));
+    expect(screen.getByText("Location not set")).toBeInTheDocument();
+    expect(mapMock.panTo).toHaveBeenCalledWith({ lat: 13.4117, lng: 121.1803 });
+    expect(mapMock.setZoom).toHaveBeenCalledWith(10);
     fireEvent.click(screen.getByRole("button", { name: /set location on map/i }));
 
     expect(screen.getAllByText(/click the map to set calapan shrimp farm's location/i)).toHaveLength(2);

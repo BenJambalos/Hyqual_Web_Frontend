@@ -61,9 +61,14 @@ function FarmLocationMap() {
   const handleSelectFarm = (farm) => {
     if (isSettingLocation) return;
     setSelectedFarmId(getFarmId(farm));
-    if (mapRef.current && Number.isFinite(farm.lat) && Number.isFinite(farm.lng)) {
-      mapRef.current.panTo({ lat: farm.lat, lng: farm.lng }); // built-in smooth pan
-      mapRef.current.setZoom(18);
+    if (mapRef.current) {
+      if (Number.isFinite(farm.lat) && Number.isFinite(farm.lng)) {
+        mapRef.current.panTo({ lat: farm.lat, lng: farm.lng });
+        mapRef.current.setZoom(18);
+      } else {
+        mapRef.current.panTo(CALAPAN_CENTER);
+        mapRef.current.setZoom(10);
+      }
     }
   };
 
@@ -243,7 +248,11 @@ function FarmLocationMap() {
                 <div className="selected-farm-popup">
                   <p className="selected-farm-label">SELECTED FARM</p>
                   <h3>{selectedFarm.name}</h3>
-                  <p className="selected-farm-location">{selectedFarm.location}</p>
+                  <p className="selected-farm-location">
+                    {Number.isFinite(selectedFarm.lat) && Number.isFinite(selectedFarm.lng)
+                      ? selectedFarm.location
+                      : "Location not set"}
+                  </p>
                   <span className={"status-pill status-pill-" + selectedFarm.status}>
                     {statusLabel[selectedFarm.status]}
                   </span>
