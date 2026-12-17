@@ -24,6 +24,28 @@ describe("formatLastSeen", () => {
     expect(formatLastSeen({ id: "admin-1" }, {}, now)).toBe("Never");
   });
 
+  it("uses relative day and week labels", () => {
+    const day = 24 * 60 * 60 * 1000;
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - day).toISOString() },
+      {},
+      now,
+    )).toBe("Yesterday");
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - 3 * day).toISOString() },
+      {},
+      now,
+    )).toBe("3 days ago");
+
+    expect(formatLastSeen(
+      { id: "admin-1", lastSeen: new Date(now - 14 * day).toISOString() },
+      {},
+      now,
+    )).toBe("2 weeks ago");
+  });
+
   it("shows singular and plural year-based labels", () => {
     const year = 365 * 24 * 60 * 60 * 1000;
 
