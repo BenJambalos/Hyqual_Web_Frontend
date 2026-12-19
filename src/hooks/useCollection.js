@@ -7,6 +7,7 @@ export function useCollection(collectionName) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -34,7 +35,7 @@ export function useCollection(collectionName) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [collectionName]);
+  }, [collectionName, refreshVersion]);
 
-  return { items, loading, error };
+  return { items, loading, error, refresh: () => setRefreshVersion((version) => version + 1) };
 }

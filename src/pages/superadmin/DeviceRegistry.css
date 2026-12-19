@@ -15,11 +15,13 @@
   border: 1px solid #e5e7eb;
   border-radius: 16px;
   padding: 8px 20px;
+  overflow-x: auto;
 }
 
 .dr-table-header-row {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1.5fr 1fr 1fr;
+  grid-template-columns: 0.6fr 1.1fr 1.7fr 0.9fr 1.2fr 1fr 1fr 0.5fr;
+  min-width: 1050px;
   padding: 14px 0;
   border-bottom: 1px solid #f3f4f6;
   font-size: 11px;
@@ -30,7 +32,8 @@
 
 .dr-table-row {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1.5fr 1fr 1fr;
+  grid-template-columns: 0.6fr 1.1fr 1.7fr 0.9fr 1.2fr 1fr 1fr 0.5fr;
+  min-width: 1050px;
   align-items: center;
   padding: 16px 0;
   border-bottom: 1px solid #f3f4f6;
@@ -65,6 +68,93 @@
 .device-status-unknown {
   background: #f3f4f6;
   color: #6b7280;
+}
+
+.device-status-inactive {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.device-status-maintenance {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.dr-device-key {
+  overflow-wrap: anywhere;
+  color: #4b5563;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.dr-deactivate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+.dr-deactivate-btn:hover {
+  background: #fef2f2;
+}
+
+.dr-device-form {
+  display: grid;
+  gap: 16px;
+  width: min(440px, calc(100vw - 48px));
+  padding: 24px;
+}
+
+.dr-device-form h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 20px;
+}
+
+.dr-device-form label {
+  display: grid;
+  gap: 7px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dr-device-form input,
+.dr-device-form select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+}
+
+.dr-optional {
+  color: #6b7280;
+  font-weight: 400;
+}
+
+.dr-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.dr-cancel-btn {
+  padding: 9px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
 }
 
 .device-status-unassigned {

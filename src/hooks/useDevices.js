@@ -9,12 +9,13 @@ export function getDeviceConnectivityLabel(connectivityStatus) {
 }
 
 export function useDevices() {
-  const { items, loading, error } = useCollection("devices");
+  const { items, loading, error, refresh } = useCollection("devices");
 
   const devices = useMemo(() => items.map((item) => ({
     id: String(item.id).replace(/^device_/, ""),
     name: item.deviceName,
     status: item.status,
+    deviceKey: item.deviceKey ?? null,
     connectivityStatus: item.connectivityStatus ?? "unknown",
     batteryPercentage: item.batteryPercentage ?? null,
     signalStrength: item.signalStrength ?? null,
@@ -29,5 +30,5 @@ export function useDevices() {
     pondId: item.pondId,
   })), [items]);
 
-  return { devices, loading, error };
+  return { devices, loading, error, refresh };
 }
