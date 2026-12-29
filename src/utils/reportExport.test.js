@@ -35,10 +35,14 @@ const farmData = [
       }],
       incidents: [{
         timestamp: "November 4, 2026 9:00AM",
-        parameter: "Water Temperature",
-        parameterKey: "temperature",
-        value: "30.00 °C",
-        description: "Reading flagged critical.",
+        values: {
+          phLevel: "—",
+          dissolvedOxygen: "—",
+          temperature: "30.00 °C",
+          salinity: "—",
+        },
+        riskLevel: "critical",
+        risk: "Critical - outside safe limits",
       }],
     }],
   },
@@ -114,10 +118,10 @@ describe("report export file metadata", () => {
     expect(csv).toContain('"North Farm","Owner North","North location","Pond A"');
     expect(csv).toContain('"South Farm","Owner South","South location","Pond B"');
     expect(csv).toContain(
-      'FARM,"North Farm"\n"Farm","Pond","Timestamp","pH","Dissolved Oxygen","Temperature","Salinity","Alert Description and Risk"',
+      'FARM,"North Farm"\n"Farm","Pond","Timestamp","pH","Dissolved Oxygen","Temperature","Salinity","Risk"',
     );
     expect(csv).toContain(
-      '"North Farm","Pond A","November 4, 2026 9:00AM","—","—","30.00 °C","—","Reading flagged critical."',
+      '"North Farm","Pond A","November 4, 2026 9:00AM","—","—","30.00 °C","—","Critical - outside safe limits"',
     );
   });
 
@@ -139,26 +143,25 @@ describe("report export file metadata", () => {
           }],
           incidents: [{
             timestamp: "November 4, 2026 9:00AM",
-            parameter: "pH Level",
-            parameterKey: "phLevel",
-            value: "8.50",
-            description: "pH Level reading flagged critical.",
+            values: { phLevel: "8.50" },
+            riskLevel: "critical",
+            risk: "Critical - outside safe limits",
           }],
         }],
       }],
     };
     const csv = await buildReportBlob(selectedReport, "CSV").text();
 
-    expect(csv).toContain('"Timestamp","pH","Alert Description and Risk"');
-    expect(csv).toContain('"North Farm","Pond A","November 4, 2026 9:00AM","8.50","pH Level reading flagged critical."');
+    expect(csv).toContain('"Timestamp","pH","Risk"');
+    expect(csv).toContain('"North Farm","Pond A","November 4, 2026 9:00AM","8.50","Critical - outside safe limits"');
     expect(csv).not.toContain('"Dissolved Oxygen","Temperature","Salinity"');
 
     const workbook = XLSX.read(await buildReportBlob(selectedReport, "XLSX").arrayBuffer(), { type: "array" });
     const rows = XLSX.utils.sheet_to_json(workbook.Sheets["North Farm"], { header: 1 });
     const sheetText = JSON.stringify(rows);
     expect(sheetText).toContain('["Farm","Owner","Location","Pond","Parameter","Samples","Daily Avg","Min","Max","Status"]');
-    expect(sheetText).toContain('["Farm","Pond","Timestamp","pH","Alert Description and Risk"]');
-    expect(sheetText).toContain('["North Farm","Pond A","November 4, 2026 9:00AM","8.50","pH Level reading flagged critical."]');
+    expect(sheetText).toContain('["Farm","Pond","Timestamp","pH","Risk"]');
+    expect(sheetText).toContain('["North Farm","Pond A","November 4, 2026 9:00AM","8.50","Critical - outside safe limits"]');
     expect(sheetText).not.toContain("Dissolved Oxygen");
     expect(sheetText).not.toContain("Water Temperature");
   });
@@ -173,10 +176,10 @@ describe("report export file metadata", () => {
     expect(northFarmRows).toContainEqual(["PARAMETER COMPLIANCE"]);
     expect(northFarmRows).toContainEqual(["INCIDENT & CRITICAL EVENT LOGS"]);
     expect(northFarmRows).toContainEqual([
-      "Farm", "Pond", "Timestamp", "pH", "Dissolved Oxygen", "Temperature", "Salinity", "Alert Description and Risk",
+      "Farm", "Pond", "Timestamp", "pH", "Dissolved Oxygen", "Temperature", "Salinity", "Risk",
     ]);
     expect(northFarmRows).toContainEqual([
-      "North Farm", "Pond A", "November 4, 2026 9:00AM", "—", "—", "30.00 °C", "—", "Reading flagged critical.",
+      "North Farm", "Pond A", "November 4, 2026 9:00AM", "—", "—", "30.00 °C", "—", "Critical - outside safe limits",
     ]);
     expect(northFarmRows.some((row) => row.includes("Pond A"))).toBe(true);
     expect(southFarmRows.some((row) => row.includes("Pond B"))).toBe(true);

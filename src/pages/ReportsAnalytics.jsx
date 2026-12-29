@@ -46,7 +46,14 @@ function ReportsAnalytics() {
   );
   const weeklyReadings = useReportReadings(1);
   const dailyReadings = useReportReadings(3);
-  const reportReadingsById = { 1: weeklyReadings, 3: dailyReadings };
+  const monthlyReadings = useReportReadings(5);
+  const yearlyReadings = useReportReadings(6);
+  const reportReadingsById = {
+    1: weeklyReadings,
+    3: dailyReadings,
+    5: monthlyReadings,
+    6: yearlyReadings,
+  };
   const defaultRange = getDefaultHistoryDateRange(liveHistory);
   const displayedRange = customRange || defaultRange;
   const rangedHistory = customRange

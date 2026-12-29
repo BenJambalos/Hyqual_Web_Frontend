@@ -8,10 +8,12 @@ const REPORT_DEFINITIONS = {
   2: { title: "Weekly Summary Report", period: "week" },
   3: { title: "Daily Summary Report", period: "day" },
   4: { title: "Daily Summary Report", period: "day" },
+  5: { title: "Monthly Summary Report", period: "month" },
+  6: { title: "Yearly Summary Report", period: "year" },
 };
 
 export function getIncidentParameterValue(incident, parameterKey) {
-  return incident.parameterKey === parameterKey ? incident.value : "—";
+  return incident.values?.[parameterKey] ?? "—";
 }
 
 function normalizeParameterKeys(selectedParameterKeys) {
@@ -27,6 +29,21 @@ function average(values) {
 
 function formatValue(value, unit) {
   return unit ? `${value.toFixed(2)} ${unit}` : value.toFixed(2);
+}
+
+function formatRisk(status) {
+  return status === "critical"
+    ? "Critical - outside safe limits"
+    : "Moderate - approaching safe limits";
+}
+
+function getIncidentValue(incident, parameter) {
+  if (incident.values && Object.hasOwn(incident.values, parameter.key)) {
+    return incident.values[parameter.key];
+  }
+  if (Object.hasOwn(incident, parameter.apiKey)) return incident[parameter.apiKey];
+  if (Object.hasOwn(incident, parameter.key)) return incident[parameter.key];
+  return incident.parameter === parameter.apiKey ? incident.value : null;
 }
 
 function liveRowsToReportRows(liveHistory) {
@@ -98,9 +115,16 @@ export function getReportPeriod(reportId, now = new Date()) {
     if (definition.period === "week") {
       const daysSinceMonday = (start.getDay() + 6) % 7;
       start.setDate(start.getDate() - daysSinceMonday);
+    } else if (definition.period === "month") {
+      start.setDate(1);
+    } else if (definition.period === "year") {
+      start.setMonth(0, 1);
     }
-    const endExclusive = new Date(start);
-    endExclusive.setDate(endExclusive.getDate() + (definition.period === "week" ? 7 : 1));
+    const endExclusive = definition.period === "month"
+      ? new Date(start.getFullYear(), start.getMonth() + 1, 1)
+      : definition.period === "year"
+        ? new Date(start.getFullYear() + 1, 0, 1)
+        : new Date(start.getTime() + (definition.period === "week" ? 7 : 1) * 24 * 60 * 60 * 1000);
     const end = new Date(endExclusive);
     end.setDate(end.getDate() - 1);
 
@@ -109,9 +133,13 @@ export function getReportPeriod(reportId, now = new Date()) {
       endExclusive,
       dateRange: definition.period === "week"
         ? formatDateRange(start, end)
-        : formatReportDate(start),
+        : definition.period === "month"
+          ? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(start)
+          : definition.period === "year"
+            ? String(start.getFullYear())
+            : formatReportDate(start),
       generatedDate: formatGeneratedDate(now),
-      reportId: `HQ-${dateKey(start)}${definition.period === "week" ? "W" : "D"}`,
+      reportId: `HQ-${dateKey(start)}${({ week: "W", day: "D", month: "M", year: "Y" })[definition.period]}`,
     };
 }
 
@@ -147,32 +175,41 @@ function buildPondReport(pond, liveHistory = [], aggregatePond, aggregateData, s
   const reportIncidents = aggregateData
     ? (aggregateData.incidents || []).filter((incident) => (
       String(incident.pondId) === String(pond.id)
-      && selectedParameters.some((meta) => meta.apiKey === incident.parameter)
+      && (!incident.parameter || selectedParameters.some((meta) => meta.apiKey === incident.parameter))
     ))
-    : rows.flatMap((row) => selectedParameters
-      .filter((meta) => row[meta.key] != null)
-      .map((meta) => ({
-        parameter: meta.apiKey,
-        value: row[meta.key],
-        recordedAt: row.recordedAt,
-      }))
-      .filter((incident) => {
-        const meta = selectedParameters.find((item) => item.apiKey === incident.parameter);
-        return getParamStatus(meta.thresholdKey, incident.value) !== "normal";
-      }));
+    : rows.filter((row) => selectedParameters.some((meta) => (
+      row[meta.key] != null && getParamStatus(meta.thresholdKey, row[meta.key]) !== "normal"
+    )));
+  const incidentsByTimestamp = new Map();
   reportIncidents.forEach((incident) => {
-    const meta = selectedParameters.find((item) => item.apiKey === incident.parameter);
-    if (!meta) return;
-    const status = getParamStatus(meta.thresholdKey, incident.value);
-    const value = formatValue(incident.value, meta.unit);
-    incidents.push({
-      timestamp: formatReportTimestamp(incident.recordedAt),
-      parameter: meta.reportLabel,
-      parameterKey: meta.key,
-      value,
-      description: `${meta.reportLabel} reading of ${value} flagged ${status}.`,
+    const recordedAt = incident.recordedAt;
+    const timestamp = formatReportTimestamp(recordedAt);
+    const timeKey = Number.isNaN(new Date(recordedAt).getTime())
+      ? String(recordedAt)
+      : String(new Date(recordedAt).getTime());
+    const grouped = incidentsByTimestamp.get(timeKey) || {
+      timestamp,
+      values: Object.fromEntries(selectedParameters.map((meta) => [meta.key, "—"])),
+      riskLevel: null,
+    };
+
+    selectedParameters.forEach((meta) => {
+      const value = getIncidentValue(incident, meta);
+      if (value == null || !Number.isFinite(Number(value))) return;
+      grouped.values[meta.key] = formatValue(Number(value), meta.unit);
+      const status = getParamStatus(meta.thresholdKey, Number(value));
+      const severity = { moderate: 1, critical: 2 };
+      if (severity[status] > (severity[grouped.riskLevel] ?? 0)) grouped.riskLevel = status;
     });
+
+    incidentsByTimestamp.set(timeKey, grouped);
   });
+  incidents.push(...[...incidentsByTimestamp.values()]
+    .filter((incident) => incident.riskLevel)
+    .map((incident) => ({
+      ...incident,
+      risk: formatRisk(incident.riskLevel),
+    })));
 
   return { pondName: pond.name, parameters, incidents };
 }
@@ -241,7 +278,12 @@ export function getReportData(
 
   return {
     title: definition.title,
-    averageLabel: definition.period === "week" ? "Weekly Avg" : "Daily Avg",
+    averageLabel: ({
+      week: "Weekly Avg",
+      day: "Daily Avg",
+      month: "Monthly Avg",
+      year: "Yearly Avg",
+    })[definition.period],
     dateRange: period.dateRange,
     generatedDate: period.generatedDate,
     preparedFor: "BFAR Oriental Mindoro",

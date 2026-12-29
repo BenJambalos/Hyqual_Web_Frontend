@@ -185,7 +185,7 @@ function ReportPreview({ reportId, scope, onClose, farmData, selectedParameterKe
                         {report.parameterColumns.map((column) => (
                           <th key={column.key}>{column.label}</th>
                         ))}
-                        <th>Alert Description and Risk</th>
+                        <th>Risk</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -195,7 +195,11 @@ function ReportPreview({ reportId, scope, onClose, farmData, selectedParameterKe
                           {report.parameterColumns.map((column) => (
                             <td key={column.key}>{getIncidentParameterValue(inc, column.key)}</td>
                           ))}
-                          <td>{inc.description}</td>
+                          <td>
+                            <span className={"report-status-pill report-status-" + inc.riskLevel}>
+                              {inc.risk}
+                            </span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

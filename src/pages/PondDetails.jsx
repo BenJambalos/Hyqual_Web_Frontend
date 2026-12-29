@@ -47,6 +47,14 @@ function PondDetails() {
   const { reading: liveReading, history: liveHistory, loading: liveLoading, error: readingsError } = useLiveReading(pondId);
   const weeklyReportReadings = useReportReadings(1);
   const dailyReportReadings = useReportReadings(3);
+  const monthlyReportReadings = useReportReadings(5);
+  const yearlyReportReadings = useReportReadings(6);
+  const reportReadingsById = {
+    1: weeklyReportReadings,
+    3: dailyReportReadings,
+    5: monthlyReportReadings,
+    6: yearlyReportReadings,
+  };
   const { farms, loading: farmsLoading, error: farmsError } = useFarms();
   const { alerts, loading: alertsLoading, error: alertsError } = useAlerts();
 
@@ -111,7 +119,7 @@ function PondDetails() {
 
   const handleDownloadReport = (report) => {
     const format = "PDF";
-    const readings = report.id === 1 ? weeklyReportReadings : dailyReportReadings;
+    const readings = reportReadingsById[report.id];
     if (readings.loading) {
       alert("Report readings are still loading. Please try again shortly.");
       return;
@@ -302,7 +310,7 @@ function PondDetails() {
                     </div>
 
                     {summaryReports.map((report) => {
-                      const readings = report.id === 1 ? weeklyReportReadings : dailyReportReadings;
+                      const readings = reportReadingsById[report.id];
                       const data = getReportData(
                         report.id,
                         { farmId: farm.id, pondId: pond.id },

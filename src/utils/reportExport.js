@@ -32,7 +32,7 @@ function getFarmIncidentRows(farm, parameterColumns = REPORT_INCIDENT_PARAMETER_
       column.key,
       getIncidentParameterValue(inc, column.key),
     ])),
-    description: inc.description,
+    risk: inc.risk,
   })));
 }
 
@@ -139,12 +139,12 @@ export function exportReportAsPDF(report) {
           head: [[
             "Timestamp",
             ...parameterColumns.map((column) => column.label),
-            "Alert Description and Risk",
+            "Risk",
           ]],
           body: pond.incidents.map((inc) => [
             inc.timestamp,
             ...parameterColumns.map((column) => getIncidentParameterValue(inc, column.key)),
-            inc.description,
+            inc.risk,
           ]),
           headStyles: { fillColor: [245, 158, 11], textColor: [17, 24, 39] },
           styles: { fontSize: 6 },
@@ -207,7 +207,7 @@ export function exportReportAsCSV(report) {
         "Pond",
         "Timestamp",
         ...parameterColumns.map((column) => column.label),
-        "Alert Description and Risk",
+        "Risk",
       ].map(escape).join(",") + "\n";
       incidentRows.forEach((r) => {
         csv += [
@@ -215,7 +215,7 @@ export function exportReportAsCSV(report) {
           r.pond,
           r.timestamp,
           ...parameterColumns.map((column) => r[column.key]),
-          r.description,
+          r.risk,
         ].map(escape).join(",") + "\n";
       });
     });
@@ -270,14 +270,14 @@ export function exportReportAsXLSX(report) {
           "Pond",
           "Timestamp",
           ...parameterColumns.map((column) => column.label),
-          "Alert Description and Risk",
+          "Risk",
         ],
         ...incidentRows.map((r) => [
           r.farm,
           r.pond,
           r.timestamp,
           ...parameterColumns.map((column) => r[column.key]),
-          r.description,
+          r.risk,
         ]),
       );
     }

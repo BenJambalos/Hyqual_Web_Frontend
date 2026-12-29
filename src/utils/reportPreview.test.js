@@ -20,6 +20,19 @@ describe("report date periods", () => {
     });
   });
 
+  it("uses the current calendar month and year for monthly and yearly reports", () => {
+    expect(getReportPeriod(5, now)).toMatchObject({
+      dateRange: "November 2026",
+      reportId: "HQ-20261101M",
+    });
+    expect(getReportPeriod(6, now)).toMatchObject({
+      dateRange: "2026",
+      reportId: "HQ-20260101Y",
+    });
+    expect(getReportPeriod(6, new Date(2024, 5, 15)).endExclusive)
+      .toEqual(new Date(2025, 0, 1));
+  });
+
   it("includes the local time and full month name in the generated timestamp", () => {
     expect(getReportPeriod(3, new Date(2026, 10, 15, 19, 37, 56)).generatedDate)
       .toBe("November 15, 2026 7:37PM");
@@ -110,11 +123,52 @@ describe("report date periods", () => {
     });
     expect(report.farms[0].ponds[0].incidents).toEqual([{
       timestamp: "November 3, 2026 8:00AM",
-      parameter: "Water Temperature",
-      parameterKey: "temperature",
-      value: "20.00 °C",
-      description: "Water Temperature reading of 20.00 °C flagged critical.",
+      values: {
+        temperature: "20.00 °C",
+        phLevel: "—",
+        dissolvedOxygen: "—",
+        salinity: "—",
+      },
+      riskLevel: "critical",
+      risk: "Critical - outside safe limits",
     }]);
+  });
+
+  it("combines all readings at one incident timestamp into one risk row", () => {
+    const report = getReportData(
+      3,
+      {},
+      [],
+      [{ id: 2, name: "Farm", ponds: [{ id: 3, name: "Pond" }] }],
+      now,
+      {
+        ponds: [],
+        incidents: [{
+          pondId: "3",
+          values: {
+            temperature: 31,
+            phLevel: 8.6,
+            dissolvedOxygen: 4.5,
+            salinity: 12,
+          },
+          recordedAt: "2026-11-04T08:00:00",
+        }],
+      },
+    );
+    const incidents = report.farms[0].ponds[0].incidents;
+
+    expect(incidents).toHaveLength(1);
+    expect(incidents[0]).toMatchObject({
+      values: {
+        temperature: "31.00 °C",
+        phLevel: "8.60",
+        dissolvedOxygen: "4.50 mg/L",
+        salinity: "12.00 ppt",
+      },
+      riskLevel: "critical",
+      risk: "Critical - outside safe limits",
+    });
+    expect(incidents[0].risk).not.toMatch(/temperature|salinity|ph|oxygen/i);
   });
 
   it("scopes a summary report to one farm while retaining every pond on that farm", () => {
@@ -167,8 +221,9 @@ describe("report date periods", () => {
 
     expect(report.farms[0].ponds[0].parameters.map((parameter) => parameter.parameter))
       .toEqual(["pH Level"]);
-    expect(report.farms[0].ponds[0].incidents.map((incident) => incident.parameter))
-      .toEqual(["pH Level"]);
+    expect(report.farms[0].ponds[0].incidents).toHaveLength(1);
+    expect(report.farms[0].ponds[0].incidents[0].values)
+      .toEqual({ phLevel: "8.50" });
     expect(report.parameterColumns).toEqual([{ key: "phLevel", label: "pH" }]);
   });
 });
