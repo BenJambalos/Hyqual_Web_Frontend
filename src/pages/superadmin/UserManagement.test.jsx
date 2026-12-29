@@ -33,7 +33,7 @@ afterEach(() => {
   mocks.users = [];
 });
 
-describe("UserManagement BFAR Admin replacement", () => {
+describe("UserManagement", () => {
   it("shows row actions in View, Edit, Deactivate order", () => {
     mocks.users = [{
       id: "user-1",
@@ -61,6 +61,60 @@ describe("UserManagement BFAR Admin replacement", () => {
       "Deactivate account for Jane Doe",
     ]);
     expect(screen.getByRole("button", { name: "Deactivated" })).toBeInTheDocument();
+  });
+
+  it("shows the single superadmin with a badge and allows viewing the profile", async () => {
+    const user = userEvent.setup();
+    mocks.users = [{
+      id: "superadmin-1",
+      firstName: "Alex",
+      lastName: "Admin",
+      email: "alex@example.com",
+      role: "Superadmin",
+      status: "active",
+    }];
+
+    render(
+      <MemoryRouter>
+        <UserManagement />
+      </MemoryRouter>,
+    );
+
+    const row = screen.getByText("Alex Admin").closest(".um-table-row");
+    expect(within(row).getByText("Superadmin")).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: "Deactivate account for Alex Admin" }))
+      .not.toBeInTheDocument();
+
+    await user.click(within(row).getByRole("button", { name: "View profile for Alex Admin" }));
+
+    const profile = document.querySelector(".um-profile-content");
+    expect(within(profile).getByText("SUPERADMIN")).toBeInTheDocument();
+    expect(within(profile).getByText("Superadmin")).toBeInTheDocument();
+  });
+
+  it("allows editing the superadmin login email without offering deactivation", async () => {
+    const user = userEvent.setup();
+    mocks.users = [{
+      id: "superadmin-1",
+      firstName: "Alex",
+      lastName: "Admin",
+      email: "alex@example.com",
+      role: "Superadmin",
+      status: "active",
+    }];
+
+    render(
+      <MemoryRouter>
+        <UserManagement />
+      </MemoryRouter>,
+    );
+
+    const row = screen.getByText("Alex Admin").closest(".um-table-row");
+    await user.click(within(row).getByRole("button", { name: "Edit account for Alex Admin" }));
+
+    expect(screen.getByPlaceholderText("Email address")).not.toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
   });
 
   it("asks for confirmation before creating a BFAR Admin and submits only after confirmation", async () => {

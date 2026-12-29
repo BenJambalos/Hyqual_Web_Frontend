@@ -15,7 +15,7 @@ import "../Dashboard.css";
 import "./SuperadminOverview.css";
 import "./UserManagement.css";
 
-const roleOptions = ["All users", "BFAR Admin", "Farm Owner"];
+const roleOptions = ["All users", "Superadmin", "BFAR Admin", "Farm Owner"];
 const statusOptions = ["All", "Active", "Offline"];
 
 function getAssignedFarms(user, farms) {
@@ -70,7 +70,7 @@ function UserManagement() {
 
   const filteredUsers = users
     .filter((u) => {
-      if (u.archived || u.role === "Superadmin") return false;
+      if (u.archived) return false;
       if (!isApprovedForManagement(u, approvals)) return false;
       const accountStatus = getAccountStatus(u, presence, approvals);
       if (roleFilter !== "All users" && u.role !== roleFilter) return false;
@@ -219,14 +219,16 @@ function UserManagement() {
                 >
                   <Pencil size={16} />
                 </button>
-                <button
-                  className="row-action-btn row-action-danger"
-                  aria-label={`Deactivate account for ${user.firstName} ${user.lastName}`}
-                  title="Deactivate account"
-                  onClick={() => setConfirmArchive(user)}
-                >
-                  <Trash2 size={16} />
-                </button>
+                {user.role !== "Superadmin" && (
+                  <button
+                    className="row-action-btn row-action-danger"
+                    aria-label={`Deactivate account for ${user.firstName} ${user.lastName}`}
+                    title="Deactivate account"
+                    onClick={() => setConfirmArchive(user)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                )}
               </span>
             </div>
           ))}
@@ -251,7 +253,8 @@ function UserManagement() {
           }}
           onClose={() => setFormModal(null)}
           onSubmit={handleEditSubmit}
-          onArchiveClick={() => {
+          allowEmailEdit={formModal.user.role === "Superadmin"}
+          onArchiveClick={formModal.user.role === "Superadmin" ? undefined : () => {
             setFormModal(null);
             setConfirmArchive(formModal.user);
           }}
@@ -288,6 +291,9 @@ function UserManagement() {
               <div>
                 <h2>{profileUser.firstName} {profileUser.lastName}</h2>
                 <span className="role-pill">{profileUser.role}</span>
+                {profileUser.role === "Superadmin" && (
+                  <span className="superadmin-badge">SUPERADMIN</span>
+                )}
               </div>
             </div>
             <dl className="um-profile-details">

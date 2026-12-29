@@ -10,7 +10,7 @@ const emptyForm = {
   password: "", role: "BFAR Admin", farmName: "", street: "", barangay: "", city: "",
 };
 
-function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick }) {
+function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick, allowEmailEdit = false }) {
   const [form, setForm] = useState(initialData
     ? { ...initialData, phone: initialData.phone || "" }
     : emptyForm);
@@ -43,7 +43,7 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick })
     setError("");
     setEmailError("");
     setPasswordError("");
-    if (mode === "add" && !isValidEmail(form.email)) {
+    if ((mode === "add" || allowEmailEdit) && !isValidEmail(form.email)) {
       setEmailError("Invalid email address.");
       return;
     }
@@ -65,7 +65,7 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick })
       if (mode === "add") {
         submittedForm.email = form.email.trim();
       } else {
-        delete submittedForm.email;
+        if (!allowEmailEdit) delete submittedForm.email;
         if (!submittedForm.password) delete submittedForm.password;
       }
       await onSubmit(submittedForm);
@@ -121,7 +121,7 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick })
             type="email"
             value={form.email}
             onChange={handleChange("email")}
-            readOnly={mode === "edit"}
+            readOnly={mode === "edit" && !allowEmailEdit}
             placeholder="Email address"
             aria-invalid={Boolean(emailError)}
             aria-describedby={emailError ? "user-email-error" : undefined}
@@ -194,7 +194,7 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick })
         </div>
 
         <div className="uf-footer">
-          {mode === "edit" ? (
+          {mode === "edit" && onArchiveClick ? (
             <button className="uf-archive-btn" onClick={onArchiveClick}>Deactivate</button>
           ) : <span />}
           <div className="uf-footer-right">

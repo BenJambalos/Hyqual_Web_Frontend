@@ -61,6 +61,36 @@ describe("UserFormModal email validation", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("email");
   });
+
+  it("submits an editable email when enabled for superadmin handover", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <UserFormModal
+        mode="edit"
+        initialData={{
+          firstName: "Alex",
+          lastName: "Admin",
+          email: "alex@example.com",
+          role: "Superadmin",
+        }}
+        allowEmailEdit
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    );
+
+    const emailInput = screen.getByPlaceholderText("Email address");
+    expect(emailInput).not.toHaveAttribute("readonly");
+    await user.clear(emailInput);
+    await user.type(emailInput, "new-admin@example.com");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      email: "new-admin@example.com",
+    }));
+  });
 });
 
 describe("UserFormModal password visibility", () => {
