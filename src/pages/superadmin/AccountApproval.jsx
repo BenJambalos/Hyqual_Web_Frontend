@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import SuperadminSidebar from "../../components/SuperadminSidebar";
+import ConfirmModal from "../../components/ConfirmModal";
 import Modal from "../../components/Modal";
 import { api } from "../../api/client";
 import { useCollection } from "../../hooks/useCollection";
@@ -13,8 +14,10 @@ const tabs = ["All", "BFAR Admin", "Farm Owner"];
 function AccountApproval() {
   const [activeTab, setActiveTab] = useState("All");
   const [selected, setSelected] = useState(null);
+  const [confirmReject, setConfirmReject] = useState(null);
   const [actionError, setActionError] = useState("");
-  const { items: approvals, loading, error } = useCollection("approvals");
+  const [actingOn, setActingOn] = useState(null);
+  const { items: approvals, loading, error, refresh } = useCollection("approvals");
 
   const filteredApprovals = approvals.filter(
     (a) => activeTab === "All" || a.role === activeTab
@@ -22,27 +25,35 @@ function AccountApproval() {
 
   const handleApprove = async (id) => {
     const account = approvals.find((item) => item.id === id);
-    if (!account?.email) return;
+    if (account?.status !== "Pending") {
+      setActionError("Only pending accounts can be approved.");
+      return;
+    }
 
     setActionError("");
+    setActingOn(id);
     try {
       await api.approveAccount(id);
       setSelected(null);
+      refresh();
     } catch (error) {
       console.error("Unable to approve account:", error);
       setActionError(error.message || "Unable to approve this account.");
+    } finally {
+      setActingOn(null);
     }
   };
 
   const handleReject = async (id) => {
-    setActionError("");
-    try {
-      await api.rejectAccount(id);
-      setSelected(null);
-    } catch (error) {
-      console.error("Unable to reject account:", error);
-      setActionError(error.message || "Unable to reject this account.");
+    const account = approvals.find((item) => item.id === id);
+    if (!["Pending", "Rejected"].includes(account?.status)) {
+      setActionError("Only pending or rejected accounts can be removed.");
+      return;
     }
+
+    setActionError("");
+    setSelected(null);
+    setConfirmReject(account);
   };
 
   if (loading) return <p style={{ padding: 40 }}>Loading approvals...</p>;
@@ -88,6 +99,9 @@ function AccountApproval() {
                   <span className="role-pill">{acc.role}</span>
                 </div>
                 {acc.farmName && <p className="approval-farm-name">{acc.farmName}</p>}
+                <span className={"approval-status approval-status-" + acc.status.toLowerCase()}>
+                  {acc.status}
+                </span>
                 <div className="approval-meta-row">
                   <span>{[acc.street, acc.barangay, acc.city, acc.province, acc.zip].filter(Boolean).join(", ")}</span>
                   <span>{acc.email}</span>
@@ -97,12 +111,32 @@ function AccountApproval() {
               </div>
 
               <div className="approval-card-actions" onClick={(e) => e.stopPropagation()}>
-                <button className="approval-reject-btn" onClick={() => handleReject(acc.id)}>
-                  <X size={14} /> Reject
-                </button>
-                <button className="approval-approve-btn" onClick={() => handleApprove(acc.id)}>
-                  ✓ Approve
-                </button>
+                {acc.status === "Rejected" ? (
+                  <button
+                    className="approval-reject-btn"
+                    disabled={actingOn === acc.id}
+                    onClick={() => handleReject(acc.id)}
+                  >
+                    <X size={14} /> {actingOn === acc.id ? "Deleting..." : "Delete rejected account"}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="approval-reject-btn"
+                      disabled={actingOn === acc.id}
+                      onClick={() => handleReject(acc.id)}
+                    >
+                      <X size={14} /> {actingOn === acc.id ? "Rejecting..." : "Reject"}
+                    </button>
+                    <button
+                      className="approval-approve-btn"
+                      disabled={actingOn === acc.id}
+                      onClick={() => handleApprove(acc.id)}
+                    >
+                      {actingOn === acc.id ? "Approving..." : "✓ Approve"}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -123,7 +157,9 @@ function AccountApproval() {
             </div>
 
             <p className="approval-modal-status">
-              Submitted {selected.submittedAt} — Pending verification
+              {selected.status === "Rejected"
+                ? `Rejected ${selected.submittedAt || ""} — remove the application to release its login credentials.`
+                : `Submitted ${selected.submittedAt} — Pending verification`}
             </p>
 
             {selected.farmName && (
@@ -155,15 +191,52 @@ function AccountApproval() {
             </div>
 
             <div className="approval-modal-footer">
-              <button className="approval-modal-reject-btn" onClick={() => handleReject(selected.id)}>
-                Reject
-              </button>
-              <button className="approval-modal-approve-btn" onClick={() => handleApprove(selected.id)}>
-                Approve
-              </button>
+              {selected.status === "Rejected" ? (
+                <button
+                  className="approval-modal-reject-btn"
+                  disabled={actingOn === selected.id}
+                  onClick={() => handleReject(selected.id)}
+                >
+                  {actingOn === selected.id ? "Deleting..." : "Delete rejected account"}
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="approval-modal-reject-btn"
+                    disabled={actingOn === selected.id}
+                    onClick={() => handleReject(selected.id)}
+                  >
+                    {actingOn === selected.id ? "Rejecting..." : "Reject"}
+                  </button>
+                  <button
+                    className="approval-modal-approve-btn"
+                    disabled={actingOn === selected.id}
+                    onClick={() => handleApprove(selected.id)}
+                  >
+                    {actingOn === selected.id ? "Approving..." : "Approve"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </Modal>
+      )}
+
+      {confirmReject && (
+        <ConfirmModal
+          title={confirmReject.status === "Rejected" ? "Delete this rejected account?" : "Reject this application?"}
+          message={confirmReject.status === "Rejected"
+            ? "This permanently deletes the rejected account and its profile, releasing its email and username for registration."
+            : "This permanently deletes the pending account and its profile, releasing its email and username for registration."}
+          confirmLabel={confirmReject.status === "Rejected" ? "Delete account" : "Reject and delete"}
+          danger
+          onClose={() => setConfirmReject(null)}
+          onConfirm={async () => {
+            await api.rejectAccount(confirmReject.id);
+            setConfirmReject(null);
+            refresh();
+          }}
+        />
       )}
     </div>
   );
