@@ -18,27 +18,42 @@
   overflow-x: auto;
 }
 
+.dr-table-header-row,
+.dr-table-row {
+  grid-template-columns:
+    minmax(52px, 0.6fr)
+    minmax(82px, 0.9fr)
+    minmax(110px, 1.4fr)
+    minmax(86px, 1fr)
+    minmax(95px, 1.1fr)
+    minmax(75px, 0.8fr)
+    minmax(90px, 0.95fr)
+    minmax(44px, 0.45fr);
+}
+
 .dr-table-header-row {
   display: grid;
-  grid-template-columns: 0.6fr 1.1fr 1.7fr 0.9fr 1.2fr 1fr 1fr 0.5fr;
-  min-width: 1050px;
   padding: 14px 0;
   border-bottom: 1px solid #f3f4f6;
   font-size: 11px;
   font-weight: 600;
   color: #9ca3af;
   letter-spacing: 0.03em;
+  min-width: 0;
 }
 
 .dr-table-row {
   display: grid;
-  grid-template-columns: 0.6fr 1.1fr 1.7fr 0.9fr 1.2fr 1fr 1fr 0.5fr;
-  min-width: 1050px;
   align-items: center;
   padding: 16px 0;
   border-bottom: 1px solid #f3f4f6;
   font-size: 13px;
   color: #111827;
+}
+
+.dr-table-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dr-muted {
