@@ -17,6 +17,10 @@
   margin-bottom: 12px;
 }
 
+.uf-role-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .uf-row-3 {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;

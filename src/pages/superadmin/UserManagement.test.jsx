@@ -149,4 +149,37 @@ describe("UserManagement", () => {
     }));
   });
 
+  it("offers Superadmin and confirms replacement before creating the account", async () => {
+    const user = userEvent.setup();
+    mocks.addUser.mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter>
+        <UserManagement />
+      </MemoryRouter>,
+    );
+
+    const addButtons = screen.getAllByRole("button", { name: /add user/i });
+    await user.click(addButtons[0]);
+    await user.type(screen.getByPlaceholderText("First name"), "New");
+    await user.type(screen.getByPlaceholderText("Last name"), "Superadmin");
+    await user.type(screen.getByPlaceholderText("Email address"), "superadmin@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Superadmin" }));
+    const submitButtons = screen.getAllByRole("button", { name: /add user/i });
+    await user.click(submitButtons[submitButtons.length - 1]);
+
+    expect(await screen.findByText(/the active superadmin account will be disabled/i))
+      .toBeInTheDocument();
+    expect(mocks.addUser).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(mocks.addUser).toHaveBeenCalledWith(expect.objectContaining({
+      role: "Superadmin",
+      email: "superadmin@example.com",
+      replaceActiveSuperadmin: true,
+    }));
+  });
+
 });

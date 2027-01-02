@@ -20,6 +20,7 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick, a
   const [passwordError, setPasswordError] = useState("");
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const isSuperadmin = form.role === "Superadmin";
   const isFarmOwner = form.role === "Farm Owner";
 
   const handleChange = (field) => (e) => {
@@ -159,7 +160,14 @@ function UserFormModal({ mode, initialData, onClose, onSubmit, onArchiveClick, a
 
         <label className="uf-section-label">Role</label>
         {mode === "add" ? (
-          <div className="uf-row">
+          <div className="uf-row uf-role-options">
+            <button
+              type="button"
+              className={"uf-role-btn" + (isSuperadmin ? " uf-role-btn-active" : "")}
+              onClick={() => setForm({ ...form, role: "Superadmin" })}
+            >
+              Superadmin
+            </button>
             <button
               type="button"
               className={"uf-role-btn" + (form.role === "BFAR Admin" ? " uf-role-btn-active" : "")}

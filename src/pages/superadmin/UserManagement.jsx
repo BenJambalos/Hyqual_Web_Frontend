@@ -57,7 +57,7 @@ function UserManagement() {
 
   const [formModal, setFormModal] = useState(null); // { mode: "add"|"edit", user? }
   const [confirmArchive, setConfirmArchive] = useState(null); // user being archived
-  const [pendingAdminReplacement, setPendingAdminReplacement] = useState(null);
+  const [pendingRoleReplacement, setPendingRoleReplacement] = useState(null);
 
   useEffect(() => {
     const initialUpdate = window.setTimeout(() => setNow(Date.now()), 0);
@@ -86,9 +86,9 @@ function UserManagement() {
     }));
 
   const handleAddSubmit = (formData) => {
-    if (formData.role === "BFAR Admin") {
+    if (formData.role === "BFAR Admin" || formData.role === "Superadmin") {
       setFormModal(null);
-      setPendingAdminReplacement(formData);
+      setPendingRoleReplacement(formData);
       return;
     }
     return addUser(formData);
@@ -272,14 +272,21 @@ function UserManagement() {
         />
       )}
 
-      {pendingAdminReplacement && (
+      {pendingRoleReplacement && (
         <ConfirmModal
-          title="Add a BFAR Admin account?"
-          message="If an active BFAR Admin account exists, it will be disabled and unable to sign in. The account will be retained. Continue and create this new BFAR Admin account?"
+          title={`Add a ${pendingRoleReplacement.role} account?`}
+          message={pendingRoleReplacement.role === "Superadmin"
+            ? "The active Superadmin account will be disabled and unable to sign in. You will need to sign in with the new account's credentials. Continue and create this new Superadmin account?"
+            : "If an active BFAR Admin account exists, it will be disabled and unable to sign in. The account will be retained. Continue and create this new BFAR Admin account?"}
           confirmLabel="Continue"
           danger
-          onClose={() => setPendingAdminReplacement(null)}
-          onConfirm={() => addUser({ ...pendingAdminReplacement, replaceActiveAdmin: true })}
+          onClose={() => setPendingRoleReplacement(null)}
+          onConfirm={() => addUser({
+            ...pendingRoleReplacement,
+            ...(pendingRoleReplacement.role === "Superadmin"
+              ? { replaceActiveSuperadmin: true }
+              : { replaceActiveAdmin: true }),
+          })}
         />
       )}
 
