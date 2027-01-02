@@ -121,11 +121,6 @@ function ReportsAnalytics() {
     };
   }, [isFarmDropdownOpen]);
 
-  const filteredDistribution =
-    activeFilter === "All"
-      ? statusDistribution
-      : statusDistribution.filter((s) => s.label === activeFilter);
-
   const handleFormatSelect = (reportId, format) => {
     setSelectedFormats((prev) => ({ ...prev, [reportId]: format }));
     setOpenDropdownId(null);
@@ -331,25 +326,6 @@ function ReportsAnalytics() {
                 )}
               </div>
 
-              <div className="distribution-card">
-                <h3>Farm status distribution</h3>
-                <p className="distribution-subtitle">{selectedParameterLabels}</p>
-
-                {filteredDistribution.map((s) => (
-                  <div className="distribution-row" key={s.label}>
-                    <div className="distribution-top">
-                      <span>{s.label}</span>
-                      <span>{s.percent}%</span>
-                    </div>
-                    <div className="distribution-bar-track">
-                      <div
-                        className="distribution-bar-fill"
-                        style={{ width: `${s.percent}%`, background: s.color }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
 
             <div className="summary-reports-card">
